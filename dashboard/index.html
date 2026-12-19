@@ -68,7 +68,7 @@
   <section class="card">
     <div class="bar">
       <div class="source" id="source"></div>
-      <label class="upload">Open readings CSV
+      <label class="upload">Upload CSV
         <input type="file" id="file" accept=".csv,text/csv">
       </label>
     </div>
@@ -438,7 +438,7 @@ function clearView() {
 function showEmpty() {   // only when there is no data.js and no saved file
   lastReadings = null;
   clearView();
-  document.getElementById("source").innerHTML = "No data loaded yet: open a readings CSV.";
+  document.getElementById("source").innerHTML = "No data loaded yet: upload a CSV.";
   setSwitch("empty");
 }
 function showLab() { load(window.SOIL_DATA, `Showing <strong>${esc(window.SOIL_DATA_LABEL || "Soil Health Card lab data")}</strong>`); setSwitch("lab"); }

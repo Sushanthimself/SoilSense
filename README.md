@@ -176,8 +176,9 @@ python3 analysis/analyze.py data/sample_readings_illustrative.csv
 This prints the comparison, writes `analysis/output/site_summary.csv` (opens in
 Excel) and `analysis/output/comparison_chart.png`.
 
-**Dashboard:** open `dashboard/index.html` in a browser, then click **Open readings CSV**
-or drop a readings CSV on the page. The file is read in the browser; nothing is uploaded.
+**Dashboard:** open `dashboard/index.html` in a browser, then click **Upload CSV**
+or drop a readings CSV on the page. The file stays on your computer: the browser reads it
+and nothing is sent to a server.
 
 - Your readings first appear **as rating blocks**: each site gets a bar showing what share of
   its readings are High / Medium / Low (pH: Acidic / Neutral / Alkaline), the same view as the
