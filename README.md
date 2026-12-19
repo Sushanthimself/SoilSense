@@ -183,6 +183,8 @@ or drop a readings CSV on the page. The file is read in the browser; nothing is 
   its readings are High / Medium / Low (pH: Acidic / Neutral / Alkaline), the same view as the
   Soil Health Card results. Each reading is rated on its own with the Soil Health Card limits.
 - **Show site averages chart** switches to site averages with spread and a ± SD table.
+- Your file stays loaded while you look at the other views: **Back to <your file>** returns to it.
+  (Reloading the page clears it.)
 - Required columns: `site, ph, nitrogen_mgkg, phosphorus_mgkg, potassium_mgkg` (any order;
   extra columns are ignored, incomplete rows are skipped and counted).
 - To try it, load `data/test_readings_made_up.csv` (30 made-up readings from 5 sites).

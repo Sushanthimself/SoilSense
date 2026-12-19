@@ -276,7 +276,11 @@ function showReadings() {
     render(parsed, label);
   }
 }
-function setReadingsView(v) { readingsView = v; showReadings(); setSwitch(currentSet); }
+function setReadingsView(v) {
+  readingsView = v;
+  if (currentSet === "file" && uploaded) uploaded.view = v;
+  showReadings(); setSwitch(currentSet);
+}
 // ---------------- Soil Health Card rating counts (block level) ----------------
 const COUNT_PARAMS = [
   ["n", "Nitrogen", ["high", "medium", "low"]], ["p", "Phosphorus", ["high", "medium", "low"]],
@@ -409,10 +413,11 @@ function showCounts() {
   catch (e) { document.getElementById("source").innerHTML = `<span class="error">${esc(e.message)}</span>`; }
   setSwitch("counts");
 }
-let currentSet = null;
+let currentSet = null, uploaded = null;   // uploaded: the last file you opened, kept so you can come back to it
 function setSwitch(current) {
   currentSet = current;
   const b = [];
+  if (uploaded && current !== "file") b.push(`<button class="link" onclick="showUploaded()">Back to ${esc(uploaded.name)}</button>`);
   if (lastReadings) b.push(readingsView === "blocks"
     ? `<button class="link" onclick="setReadingsView('averages')">Show site averages chart</button>`
     : `<button class="link" onclick="setReadingsView('blocks')">Show as rating blocks</button>`);
@@ -423,7 +428,12 @@ function setSwitch(current) {
 }
 function showSample() { readingsView = "averages"; load(SAMPLE, "Showing <strong>illustrative example data</strong> from the Review 1 slides (not measurements)"); setSwitch("sample"); }
 function showLab() { load(window.SOIL_DATA, `Showing <strong>${esc(window.SOIL_DATA_LABEL || "Soil Health Card lab data")}</strong>`); setSwitch("lab"); }
-function readFile(f) { f.text().then(t => { readingsView = "blocks"; load(t, `Showing <strong>${esc(f.name)}</strong>`); setSwitch("file"); }); }
+function readFile(f) { f.text().then(t => { uploaded = { name: f.name, text: t, view: "blocks" }; readingsView = "blocks"; showUploaded(); }); }
+function showUploaded() {
+  readingsView = uploaded.view;
+  load(uploaded.text, `Showing <strong>${esc(uploaded.name)}</strong>`);
+  setSwitch("file");
+}
 
 document.getElementById("file").addEventListener("change", e => {
   if (e.target.files[0]) readFile(e.target.files[0]);
