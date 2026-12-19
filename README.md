@@ -22,6 +22,9 @@ and 2026-27 cycles. On that data it runs a **validation study**:
 
 Results: `analysis/output/validation_report.md` and section 11 of `docs/report.md`.
 
+**Project page:** open `index.html` (in the repository root) in a browser for an overview of the
+project, its findings on the real data, and links to the dashboard, the report and the code.
+
 ## Screenshots
 
 **Dashboard: Soil Health Card results by block.** Share of samples rated
@@ -52,6 +55,7 @@ architecture, and validation results.
 ## Project layout
 
 ```
+index.html                             project landing page (overview, findings, links)
 firmware/soil_tester/soil_tester.ino   Arduino Uno sketch (pH + RS485 NPK + LCD, CSV over serial)
 analysis/log_serial.py                 saves the Arduino's readings to data/readings_<date>.csv
 analysis/validate_counts.py            validation study on SHC block counts (the main analysis)
