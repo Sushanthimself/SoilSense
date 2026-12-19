@@ -39,6 +39,11 @@ potassium, organic carbon and pH.
 </tr>
 </table>
 
+**Suggested crops for each site** of an uploaded CSV, filtered by season and water supply,
+with what each soil needs.
+
+![Crop suggestions for five sites, with reasons and fertiliser advice](docs/screenshots/dashboard-crop-suggestions.png)
+
 **Project report** ([PDF](docs/EVS_Project_Report.pdf)): cover, methodology and system
 architecture, and validation results.
 
@@ -56,6 +61,7 @@ analysis/shc_import.py, validate.py    for per-sample SHC data or your own readi
 analysis/output/                       generated reports, tables and charts
 dashboard/index.html                   open in a browser: SHC block results, or any readings CSV
 dashboard/data.js                      dashboard data, written by validate_counts.py
+dashboard/crops.js                     crop table for the dashboard's crop suggestions (pH, nutrients, seasons)
 data/shc/bengaluru_block_counts.csv    SHC rating counts per block, as published on the dashboard
 data/shc/SOURCE.md                     where the SHC data comes from and how it was collected
 data/sample_readings_illustrative.csv  the illustrative values from the Review 1 slides
@@ -187,6 +193,12 @@ and nothing is sent to a server.
 - Your file stays loaded while you look at the other views (**Back to <your file>** returns to it)
   and after a reload: the browser keeps it in its local storage on your computer. **Remove this
   file** forgets it.
+- **Suggested crops:** under the table, each site gets the 5 best crops for its average pH and
+  N / P / K, from about 20 crops grown around Bengaluru, with the reason for each and what the
+  soil needs (nitrogen, phosphate, potash, lime or gypsum). Pick the **season** (Kharif / Rabi /
+  Summer) and **irrigated or rain-fed** to filter the list. Crop pH ranges, seasons and
+  nutrient needs are in `dashboard/crops.js` with their sources; edit that file to add crops.
+  Suggestions are indicative, so check with the local Raitha Samparka Kendra or KVK.
 - Required columns: `site, ph, nitrogen_mgkg, phosphorus_mgkg, potassium_mgkg` (any order;
   extra columns are ignored, incomplete rows are skipped and counted).
 - To try it, load `data/test_readings_made_up.csv` (30 made-up readings from 5 sites).

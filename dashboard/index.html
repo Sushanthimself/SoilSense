@@ -56,6 +56,23 @@
   .seg button + button { border-left: 1px solid var(--line); }
   .seg button[aria-pressed="true"] { background: var(--navy); color: #fff; }
   .seg button:focus-visible { outline: 3px solid #9fc1ea; outline-offset: -3px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 4px; font-size: 14px; color: var(--muted); }
+  .filters label { display: inline-flex; align-items: center; gap: 8px; }
+  .filters select { font: inherit; font-size: 14px; color: var(--ink); padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .filters select:focus-visible { outline: 3px solid #9fc1ea; outline-offset: 1px; }
+  .crop-site { border-top: 1px solid var(--line); padding: 14px 0 4px; }
+  .crop-site h3 { font-size: 15px; margin: 0; }
+  .crop-site .soil { font-size: 13px; color: var(--muted); margin: 2px 0 10px; }
+  .crop-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
+  .crop { border: 1px solid var(--line); border-left: 4px solid var(--c, var(--line)); border-radius: 8px; padding: 8px 10px; }
+  .crop b { font-size: 14px; }
+  .crop .local { color: var(--muted); font-size: 12px; margin-left: 4px; }
+  .crop .why { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+  .crop.good { --c: var(--high); } .crop.fair { --c: #c9a227; }
+  .fix { font-size: 13px; margin: 10px 0 4px; }
+  .fix b { color: var(--ink); }
+  .none { font-size: 13px; color: var(--low); }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -97,9 +114,36 @@
       Soil Health Card limits: N low &lt; 280, high &gt; 560 · P low &lt; 10, high &gt; 25 · K low &lt; 120, high &gt; 280 kg/ha.
       Low-cost sensor readings are indicative, not a lab result.</p>
   </section>
+
+  <section class="card" id="cropsCard" hidden>
+    <h2>Suggested crops</h2>
+    <div class="filters">
+      <label>Season
+        <select id="season">
+          <option value="any">Any season</option>
+          <option value="kharif">Kharif (Jun–Oct)</option>
+          <option value="rabi">Rabi (Oct–Feb)</option>
+          <option value="summer">Summer (Feb–May)</option>
+        </select>
+      </label>
+      <label>Water
+        <select id="water">
+          <option value="irrigated">Irrigated</option>
+          <option value="rainfed">Rain-fed</option>
+        </select>
+      </label>
+    </div>
+    <div id="crops"></div>
+    <p class="fine">Best 5 crops for each site's average pH, nitrogen, phosphorus and potassium, from about 20 crops grown
+      around Bengaluru. <b>Green</b>: pH in the crop's best range; <b>amber</b>: pH the crop tolerates.
+      Suggestions are indicative: they do not consider rainfall, soil texture, drainage, pests or market prices.
+      Check with the local Raitha Samparka Kendra or Krishi Vigyan Kendra before sowing.
+      pH ranges: TNAU Agritech Portal, University of Hawaii CTAHR (GHGS-18), CSRTI/FAO (mulberry); see <code>dashboard/crops.js</code>.</p>
+  </section>
 </main>
 
 <script src="data.js"></script>
+<script src="crops.js"></script>
 <script>
 // Soil Health Card thresholds - keep in step with analysis/soil_rules.py
 const PH_CLASSES = [[4.5,"Strongly acidic"],[5.5,"Moderately acidic"],[6.5,"Slightly acidic"],[7.5,"Normal"],
@@ -269,6 +313,7 @@ function showReadings() {
     readingsMode();
     render(parsed, label);
   }
+  renderCrops(parsed);
 }
 function setReadingsView(v) {
   readingsView = v;
@@ -351,6 +396,7 @@ function drawCounts(blocks, param) {
 let countsWords = { unit: "block", Unit: "Block", items: "samples" };
 
 function renderCounts(blocks, label, fromReadings = false) {
+  if (!fromReadings) hideCrops();
   countsState = blocks;
   countsParams = fromReadings ? READING_PARAMS : COUNT_PARAMS;
   countsWords = fromReadings ? { unit: "site", Unit: "Site", items: "readings" } : { unit: "block", Unit: "Block", items: "samples" };
@@ -390,6 +436,85 @@ function renderCounts(blocks, label, fromReadings = false) {
         "Limits: N low &lt; 280, high &gt; 560 · P low &lt; 10, high &gt; 25 · K low &lt; 120, high &gt; 280 kg/ha · OC low &lt; 0.5 %, high &gt; 0.75 %.");
   document.getElementById("source").innerHTML = label;
 }
+
+// ---------------- crop suggestions (uploaded readings only) ----------------
+const CROPS = Array.isArray(window.SOIL_CROPS) ? window.SOIL_CROPS : [];
+const NUT_NAME = { N: "nitrogen", P: "phosphorus", K: "potassium" };
+const FILTER_KEY = "soilsense.cropFilters";
+
+function suggestCrops(s, season, water) {
+  const r = { N: rating("N", s.N), P: rating("P", s.P), K: rating("K", s.K) };
+  const fits = c => {
+    const when = water === "rainfed" ? c.rainfed : c.seasons;
+    return season === "any" ? when.length > 0 : when.includes(season);
+  };
+  const scored = [];
+  for (const c of CROPS.filter(fits)) {
+    const inBest = s.ph >= c.best[0] && s.ph <= c.best[1];
+    if (!inBest && !(s.ph >= c.ok[0] && s.ph <= c.ok[1])) continue;      // pH outside what the crop tolerates
+    let score = inBest ? 3 : 1;
+    const range = `${fmt(c.best[0])}–${fmt(c.best[1])}`;
+    const why = [inBest ? `pH ${fmt(s.ph)} is in its best range (${range})` : `tolerates pH ${fmt(s.ph)} (best ${range})`];
+    if (c.legume && r.N === "Low") why.push("fixes its own nitrogen");
+    const needMore = [];
+    for (const nut of ["N", "P", "K"]) {
+      if (nut === "N" && c.legume) continue;
+      if (r[nut] === "Low") { if (c[nut] === "H") { score -= 2; needMore.push(NUT_NAME[nut]); } else if (c[nut] === "M") { score -= 1; needMore.push(NUT_NAME[nut]); } }
+      if (r[nut] === "High" && c[nut] === "H") { score += 1; why.push(`uses the high ${NUT_NAME[nut]}`); }
+    }
+    if (needMore.length) why.push("needs extra " + needMore.join(" and "));
+    const mid = (c.best[0] + c.best[1]) / 2;
+    scored.push({ c, score, inBest, why, dist: Math.abs(s.ph - mid) });
+  }
+  scored.sort((a, b) => b.score - a.score || a.dist - b.dist);
+  return scored.slice(0, 5);
+}
+
+function soilFixes(s) {
+  const fixes = [];
+  if (rating("N", s.N) === "Low") fixes.push("<b>nitrogen</b> (urea, or compost / farmyard manure)");
+  if (rating("P", s.P) === "Low") fixes.push("<b>phosphorus</b> (single super phosphate or DAP)");
+  if (rating("K", s.K) === "Low") fixes.push("<b>potassium</b> (muriate of potash, MOP)");
+  if (s.ph <= 5.5) fixes.push("<b>lime</b> to reduce acidity");
+  else if (s.ph > 8.5) fixes.push("<b>gypsum and organic matter</b> for the alkaline soil");
+  else if (s.ph > 7.5) fixes.push("<b>compost or farmyard manure</b> to bring the pH down slowly");
+  return fixes;
+}
+
+function renderCrops(parsed) {
+  const card = document.getElementById("cropsCard");
+  if (!CROPS.length) { card.hidden = true; return; }
+  const season = document.getElementById("season").value, water = document.getElementById("water").value;
+  document.getElementById("crops").innerHTML = parsed.summary.map(s => {
+    const list = suggestCrops(s, season, water);
+    const fixes = soilFixes(s);
+    const soil = `pH ${fmt(s.ph)} (${phClass(s.ph).toLowerCase()}) · N ${rating("N", s.N).toLowerCase()} · ` +
+                 `P ${rating("P", s.P).toLowerCase()} · K ${rating("K", s.K).toLowerCase()}`;
+    const crops = list.length
+      ? `<div class="crop-list">` + list.map(x =>
+          `<div class="crop ${x.inBest ? "good" : "fair"}"><b>${esc(x.c.name)}</b>${x.c.local ? `<span class="local">${esc(x.c.local)}</span>` : ""}` +
+          `<div class="why">${esc(x.why.join(" · "))}</div><div class="why">${esc(x.c.note)}</div></div>`).join("") + `</div>`
+      : `<p class="none">No listed crop fits pH ${fmt(s.ph)} for this season and water supply. Try another season, or correct the pH first.</p>`;
+    const fix = fixes.length ? `<p class="fix">Add to this soil: ${fixes.join(" · ")}</p>`
+                             : `<p class="fix">No major nutrient or pH correction needed.</p>`;
+    return `<div class="crop-site"><h3>${esc(s.site)}</h3><div class="soil">${soil}</div>${crops}${fix}</div>`;
+  }).join("");
+  card.hidden = false;
+}
+function hideCrops() { document.getElementById("cropsCard").hidden = true; }
+
+(function setUpCropFilters() {
+  try {
+    const f = JSON.parse(localStorage.getItem(FILTER_KEY)) || {};
+    if (f.season) document.getElementById("season").value = f.season;
+    if (f.water) document.getElementById("water").value = f.water;
+  } catch (e) { /* ignore unreadable settings */ }
+  for (const id of ["season", "water"]) document.getElementById(id).addEventListener("change", () => {
+    try { localStorage.setItem(FILTER_KEY, JSON.stringify({ season: document.getElementById("season").value, water: document.getElementById("water").value })); }
+    catch (e) { /* storage blocked: filters still work for this visit */ }
+    if (lastReadings) renderCrops(lastReadings.parsed);
+  });
+})();
 
 // ---------------- switching between data sets ----------------
 const READINGS_LEGEND = document.getElementById("legend").innerHTML, READINGS_NOTE = document.getElementById("note").innerHTML;
@@ -432,6 +557,7 @@ function setSwitch(current) {
   document.getElementById("switch").innerHTML = b.join("");
 }
 function clearView() {
+  hideCrops();
   for (const id of ["tiles", "chart", "table", "legend", "note"]) document.getElementById(id).innerHTML = "";
   for (const id of ["chartTitle", "tableTitle"]) document.getElementById(id).textContent = "";
 }
