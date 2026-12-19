@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SoilSense – Soil pH &amp; NPK Across Sites</title>
+<style>
+  :root {
+    --ink: #17212e; --muted: #5d6b7a; --line: #dfe4ea; --bg: #f6f7f9; --card: #fff;
+    --navy: #1b3d6d; --n: #1b3d6d; --p: #5b8ec4; --k: #adc9e6;
+    --low: #b4432f; --med: #8a6d0b; --high: #2f6f3e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 48px; }
+  header h1 { margin: 0 0 4px; font-size: 26px; color: var(--navy); }
+  header p { margin: 0; color: var(--muted); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-top: 20px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+  .source { color: var(--muted); font-size: 14px; }
+  .source strong { color: var(--ink); }
+  label.upload { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 8px;
+    background: var(--navy); color: #fff; font-weight: 600; cursor: pointer; }
+  label.upload:focus-within { outline: 3px solid #9fc1ea; outline-offset: 2px; }
+  label.upload input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  button.link { background: none; border: 0; color: var(--navy); font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
+  .drop { border: 2px dashed var(--line); border-radius: 10px; padding: 10px; text-align: center; color: var(--muted); font-size: 14px; margin-top: 14px; }
+  .drop.over { border-color: var(--navy); color: var(--navy); }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 20px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .tile .k { font-size: 13px; color: var(--muted); }
+  .tile .v { font-size: 22px; font-weight: 700; }
+  .tile .s { font-size: 13px; color: var(--muted); }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+  .legend .line::before { height: 3px; vertical-align: 3px; border-radius: 0; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { font: 12px system-ui, sans-serif; fill: var(--muted); }
+  svg .val { fill: var(--ink); font-weight: 700; }
+  .table-wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.note { white-space: normal; min-width: 220px; }
+  .tag { font-size: 12px; font-weight: 600; margin-left: 4px; }
+  .tag.Low { color: var(--low); } .tag.Medium { color: var(--med); } .tag.High { color: var(--high); }
+  .fine { font-size: 13px; color: var(--muted); margin-top: 12px; }
+  .error { color: var(--low); font-weight: 600; }
+  .switch { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+  .switch button + button { margin-left: 14px; }
+  .sd { color: var(--muted); font-size: 12px; margin-left: 3px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-right: 12px; }
+  .seg button { font: inherit; font-size: 13px; padding: 5px 12px; border: 0; background: var(--card); color: var(--ink); cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+  .seg button:focus-visible { outline: 3px solid #9fc1ea; outline-offset: -3px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>SoilSense <span style="font-weight:400;color:var(--muted)">· Soil pH &amp; NPK Across Sites</span></h1>
+    <p>EVS Project · BMS Institute of Technology and Management · 2026-27</p>
+  </header>
+
+  <section class="card">
+    <div class="bar">
+      <div class="source" id="source"></div>
+      <label class="upload">Open readings CSV
+        <input type="file" id="file" accept=".csv,text/csv">
+      </label>
+    </div>
+    <div class="drop" id="drop">or drop a CSV file here: sensor readings (site, ph, nitrogen_mgkg, …) or Soil Health Card block counts (block, n_high, n_medium, n_low, …)</div>
+    <p class="switch" id="switch"></p>
+  </section>
+
+  <div class="tiles" id="tiles"></div>
+
+  <section class="card">
+    <h2 id="chartTitle">Comparison across sites</h2>
+    <div class="legend" id="legend">
+      <span style="--c: var(--n)">Nitrogen (mg/kg)</span>
+      <span style="--c: var(--p)">Phosphorus (mg/kg)</span>
+      <span style="--c: var(--k)">Potassium (mg/kg)</span>
+      <span class="line" style="--c: var(--ink)">Soil pH (right axis)</span>
+      <span class="line" style="--c: var(--muted)">Thin lines: 10th–90th percentile (sites with 3+ samples)</span>
+    </div>
+    <div id="chart"></div>
+  </section>
+
+  <section class="card">
+    <h2 id="tableTitle">Site summary</h2>
+    <div class="table-wrap"><table id="table"></table></div>
+    <p class="fine" id="note">Values are site averages, ± standard deviation. Ratings convert mg/kg to kg/ha (× 2.24) and use the
+      Soil Health Card limits: N low &lt; 280, high &gt; 560 · P low &lt; 10, high &gt; 25 · K low &lt; 120, high &gt; 280 kg/ha.
+      Low-cost sensor readings are indicative, not a lab result.</p>
+  </section>
+</main>
+
+<script src="data.js"></script>
+<script>
+const SAMPLE = `site,sample,ph,nitrogen_mgkg,phosphorus_mgkg,potassium_mgkg
+Rice,1,6.2,45,18,110
+Maize,1,6.5,52,22,135
+Tomato,1,6.8,60,28,160
+Spinach,1,6.4,70,25,145`;
+
+// Soil Health Card thresholds - keep in step with analysis/soil_rules.py
+const PH_CLASSES = [[4.5,"Strongly acidic"],[5.5,"Moderately acidic"],[6.5,"Slightly acidic"],[7.5,"Normal"],
+  [8.5,"Slightly alkaline"],[9.5,"Moderately alkaline (sodic)"],[99,"Strongly alkaline (highly sodic)"]];
+const LIMITS = { N: [280, 560], P: [10, 25], K: [120, 280] };
+const phClass = ph => PH_CLASSES.find(([u]) => ph <= u)[1];
+const rating = (nut, mg) => { const kg = mg * 2.24, [lo, hi] = LIMITS[nut]; return kg < lo ? "Low" : kg > hi ? "High" : "Medium"; };
+function assessment(s) {
+  const notes = [s.ph <= 5.5 ? "Acidic, liming may help" : s.ph > 8.5 ? "Sodic, gypsum or organic matter may help" : "pH suits most crops"];
+  const low = ["N","P","K"].filter(n => rating(n, s[n]) === "Low");
+  notes.push(low.length ? "low " + low.join(", ") : "no nutrient rated low");
+  return notes.join("; ");
+}
+
+// Splits one CSV line, honouring "quoted, fields".
+function splitCSV(line) {
+  const out = []; let cur = "", q = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (q) { if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; } else if (ch === '"') q = false; else cur += ch; }
+    else if (ch === '"') q = true; else if (ch === ",") { out.push(cur); cur = ""; } else cur += ch;
+  }
+  out.push(cur); return out;
+}
+function quantile(sorted, q) {
+  const pos = (sorted.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo);
+}
+
+function parseCSV(text) {
+  const lines = text.split(/\r?\n/).filter(l => l.trim() && !l.startsWith("#"));
+  if (lines.length < 2) throw new Error("The file has no data rows.");
+  const head = splitCSV(lines[0]).map(h => h.trim().toLowerCase());
+  const col = name => head.indexOf(name);
+  const need = ["site","ph","nitrogen_mgkg","phosphorus_mgkg","potassium_mgkg"];
+  const missing = need.filter(n => col(n) < 0);
+  if (missing.length) throw new Error("Missing column(s): " + missing.join(", "));
+  const sites = new Map(); let skipped = 0;
+  for (const line of lines.slice(1)) {
+    const c = splitCSV(line);
+    const r = { ph: +c[col("ph")], N: +c[col("nitrogen_mgkg")], P: +c[col("phosphorus_mgkg")], K: +c[col("potassium_mgkg")] };
+    if ([r.ph, r.N, r.P, r.K].some(v => !Number.isFinite(v)) || c[col("nitrogen_mgkg")].trim() === "") { skipped++; continue; }
+    const name = c[col("site")].trim();
+    if (!sites.has(name)) sites.set(name, []);
+    sites.get(name).push(r);
+  }
+  const summary = [...sites].map(([site, rs]) => {
+    const s = { site, n: rs.length, sd: {}, lo: {}, hi: {} };
+    for (const k of ["ph", "N", "P", "K"]) {
+      const v = rs.map(r => r[k]).sort((a, b) => a - b);
+      const mean = v.reduce((a, x) => a + x, 0) / v.length;
+      s[k] = mean;
+      s.sd[k] = v.length > 1 ? Math.sqrt(v.reduce((a, x) => a + (x - mean) ** 2, 0) / (v.length - 1)) : 0;
+      s.lo[k] = quantile(v, 0.1); s.hi[k] = quantile(v, 0.9);
+    }
+    return s;
+  });
+  if (!summary.length) throw new Error("No complete rows found.");
+  return { summary, skipped, rows: summary.reduce((a, s) => a + s.n, 0) };
+}
+
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+const fmt = (v, d = 1) => v.toFixed(d);
+
+function niceMax(v) { const step = v > 100 ? 25 : v > 40 ? 10 : 5; return Math.ceil(v / step) * step || step; }
+
+function drawChart(sum) {
+  const W = 1000, H = 420, m = { t: 24, r: 64, b: 44, l: 56 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const spread = s => s.n >= 3;   // whiskers only where there is a spread to show
+  const top = s => spread(s) ? [s.hi.N, s.hi.P, s.hi.K] : [s.N, s.P, s.K];
+  const yMax = niceMax(Math.max(...sum.flatMap(top)) * 1.1);
+  const phVals = sum.flatMap(s => spread(s) ? [s.lo.ph, s.hi.ph] : [s.ph]);
+  const phLo = Math.min(5.5, Math.floor(Math.min(...phVals) * 2) / 2 - 0.5);
+  const phHi = Math.max(7.5, Math.ceil(Math.max(...phVals) * 2) / 2 + 0.5);
+  const y = v => m.t + ih - (v / yMax) * ih;
+  const yp = v => m.t + ih - ((v - phLo) / (phHi - phLo)) * ih;
+  const band = iw / sum.length, bw = Math.min(46, band * 0.24);
+  const cx = i => m.l + band * i + band / 2;
+  let g = "";
+  for (let i = 0; i <= 5; i++) {
+    const v = yMax * i / 5, yy = y(v);
+    g += `<line x1="${m.l}" x2="${W - m.r}" y1="${yy}" y2="${yy}" stroke="#e6e9ee" ${i ? 'stroke-dasharray="4 4"' : ""}/>`;
+    g += `<text x="${m.l - 8}" y="${yy + 4}" text-anchor="end">${Math.round(v)}</text>`;
+    const pv = phLo + (phHi - phLo) * i / 5;
+    g += `<text x="${W - m.r + 8}" y="${yp(pv) + 4}">${pv.toFixed(1)}</text>`;
+  }
+  const cols = { N: "var(--n)", P: "var(--p)", K: "var(--k)" };
+  sum.forEach((s, i) => {
+    ["N", "P", "K"].forEach((k, j) => {
+      const x = cx(i) + (j - 1.5) * bw;
+      const tip = `${esc(s.site)} · ${k}: mean ${fmt(s[k])} mg/kg` + (spread(s) ? `, 10th–90th pct ${fmt(s.lo[k])}–${fmt(s.hi[k])}` : "");
+      g += `<rect x="${x}" y="${y(s[k])}" width="${bw - 2}" height="${y(0) - y(s[k])}" rx="2" fill="${cols[k]}"><title>${tip}</title></rect>`;
+      if (spread(s)) {
+        const wx = x + (bw - 2) / 2;
+        g += `<line x1="${wx}" x2="${wx}" y1="${y(s.lo[k])}" y2="${y(s.hi[k])}" stroke="var(--muted)" stroke-width="1.5"/>`;
+        g += `<line x1="${wx - 5}" x2="${wx + 5}" y1="${y(s.hi[k])}" y2="${y(s.hi[k])}" stroke="var(--muted)" stroke-width="1.5"/>`;
+      }
+    });
+    g += `<text x="${cx(i)}" y="${H - m.b + 22}" text-anchor="middle" style="fill:var(--ink)">${esc(s.site)}</text>`;
+  });
+  const pts = sum.map((s, i) => `${cx(i)},${yp(s.ph)}`).join(" ");
+  g += `<polyline points="${pts}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+  sum.forEach((s, i) => {
+    if (spread(s)) g += `<line x1="${cx(i) + 1.5 * bw + 6}" x2="${cx(i) + 1.5 * bw + 6}" y1="${yp(s.lo.ph)}" y2="${yp(s.hi.ph)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 2"/>`;
+    g += `<circle cx="${cx(i)}" cy="${yp(s.ph)}" r="5" fill="var(--ink)" stroke="#fff" stroke-width="2"><title>${esc(s.site)} · pH ${fmt(s.ph, 2)}</title></circle>`;
+    g += `<text class="val" x="${cx(i)}" y="${yp(s.ph) - 12}" text-anchor="middle">${fmt(s.ph)}</text>`;
+  });
+  g += `<text x="14" y="${m.t + ih / 2}" transform="rotate(-90 14 ${m.t + ih / 2})" text-anchor="middle">NPK (mg/kg)</text>`;
+  g += `<text x="${W - 12}" y="${m.t + ih / 2}" transform="rotate(90 ${W - 12} ${m.t + ih / 2})" text-anchor="middle">Soil pH</text>`;
+  document.getElementById("chart").innerHTML =
+    `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Grouped bars of nitrogen, phosphorus and potassium per site with a soil pH line">${g}</svg>`;
+}
+
+function render({ summary, skipped, rows }, label) {
+  const by = k => [...summary].sort((a, b) => b[k] - a[k]);
+  const tile = (k, v, s) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  const phs = by("ph");
+  document.getElementById("tiles").innerHTML =
+    tile("Sites compared", summary.length, `${rows} reading${rows === 1 ? "" : "s"}`) +
+    tile("pH range", `${fmt(phs.at(-1).ph)} – ${fmt(phs[0].ph)}`, `${esc(phs.at(-1).site)} most acidic`) +
+    tile("Highest nitrogen", esc(by("N")[0].site), `${fmt(by("N")[0].N)} mg/kg`) +
+    tile("Highest potassium", esc(by("K")[0].site), `${fmt(by("K")[0].K)} mg/kg`);
+
+  drawChart(summary);
+
+  const sd = (s, k, d = 1) => s.n > 1 ? `<span class="sd">± ${fmt(s.sd[k], d)}</span>` : "";
+  const tag = (s, n) => `${fmt(s[n])}${sd(s, n)}<span class="tag ${rating(n, s[n])}">${rating(n, s[n])}</span>`;
+  document.getElementById("table").innerHTML =
+    `<thead><tr><th>Site</th><th class="num">Readings</th><th class="num">pH</th><th>pH class</th>
+      <th class="num">N (mg/kg)</th><th class="num">P (mg/kg)</th><th class="num">K (mg/kg)</th><th>Assessment</th></tr></thead><tbody>` +
+    summary.map(s => `<tr><td>${esc(s.site)}</td><td class="num">${s.n}</td><td class="num">${fmt(s.ph, 2)}${sd(s, "ph", 2)}</td><td>${phClass(s.ph)}</td>
+      <td class="num">${tag(s, "N")}</td><td class="num">${tag(s, "P")}</td><td class="num">${tag(s, "K")}</td>
+      <td class="note">${assessment(s)}</td></tr>`).join("") + "</tbody>";
+
+  document.getElementById("source").innerHTML = label +
+    (skipped ? ` · ${skipped} incomplete row${skipped === 1 ? "" : "s"} skipped` : "");
+}
+
+function load(text, label) {
+  const head = text.split(/\r?\n/, 1)[0].toLowerCase();
+  if (/(^|,)n_low(,|$)/.test(head)) {
+    try { renderCounts(parseCounts(text), label); }
+    catch (e) { document.getElementById("source").innerHTML = `<span class="error">Couldn't read that file: ${esc(e.message)}</span>`; }
+    return;
+  }
+  readingsMode();
+  try { render(parseCSV(text), label); }
+  catch (e) { document.getElementById("source").innerHTML = `<span class="error">Couldn't read that file: ${esc(e.message)}</span> <button class="link" onclick="showSample()">Show sample data</button>`; }
+}
+// ---------------- Soil Health Card rating counts (block level) ----------------
+const COUNT_PARAMS = [
+  ["n", "Nitrogen", ["high", "medium", "low"]], ["p", "Phosphorus", ["high", "medium", "low"]],
+  ["k", "Potassium", ["high", "medium", "low"]], ["oc", "Organic carbon", ["high", "medium", "low"]],
+  ["ph", "pH", ["acidic", "neutral", "alkaline"]]];
+const CAT_COLOUR = { high: "#2f6f3e", medium: "#c9a227", low: "#b4432f", acidic: "#b4432f", neutral: "#5b8ec4", alkaline: "#7d4fa0" };
+const cap = s => s[0].toUpperCase() + s.slice(1);
+let countsState = null;
+
+function parseCounts(text) {
+  const lines = text.split(/\r?\n/).filter(l => l.trim() && !l.startsWith("#"));
+  const head = splitCSV(lines[0]).map(h => h.trim().toLowerCase());
+  const col = n => head.indexOf(n);
+  const missing = COUNT_PARAMS.flatMap(([p, , cats]) => cats.map(c => `${p}_${c}`)).filter(n => col(n) < 0);
+  if (missing.length) throw new Error("Missing column(s): " + missing.join(", "));
+  const nameCol = col("block") >= 0 ? col("block") : col("site");
+  const blocks = lines.slice(1).map(line => {
+    const c = splitCSV(line), b = { block: c[nameCol].trim(), district: col("district") >= 0 ? c[col("district")] : "" };
+    for (const [p, , cats] of COUNT_PARAMS) { b[p] = {}; for (const cat of cats) b[p][cat] = +c[col(`${p}_${cat}`)] || 0; }
+    b.samples = Object.values(b.n).reduce((a, x) => a + x, 0);
+    return b;
+  });
+  if (!blocks.length) throw new Error("No data rows.");
+  return blocks;
+}
+const share = (b, p, cat) => { const t = Object.values(b[p]).reduce((a, x) => a + x, 0); return t ? b[p][cat] / t : 0; };
+const majority = (b, p) => { const [cat] = Object.entries(b[p]).sort((x, y) => y[1] - x[1])[0]; return [cat, share(b, p, cat)]; };
+
+function drawCounts(blocks, param) {
+  const [, label, cats] = COUNT_PARAMS.find(([p]) => p === param);
+  const W = 1000, rowH = 34, m = { t: 10, r: 20, b: 34, l: 170 }, iw = W - m.l - m.r;
+  const H = m.t + m.b + rowH * blocks.length;
+  let g = "";
+  for (let i = 0; i <= 5; i++) {
+    const x = m.l + iw * i / 5;
+    g += `<line x1="${x}" x2="${x}" y1="${m.t}" y2="${H - m.b}" stroke="#e6e9ee"/><text x="${x}" y="${H - m.b + 18}" text-anchor="middle">${i * 20} %</text>`;
+  }
+  blocks.forEach((b, i) => {
+    const y = m.t + i * rowH + 6; let x = m.l;
+    g += `<text x="${m.l - 10}" y="${y + 15}" text-anchor="end" style="fill:var(--ink)">${esc(b.block)}</text>`;
+    for (const c of cats) {
+      const w = share(b, param, c) * iw;
+      if (w > 0) {
+        g += `<rect x="${x}" y="${y}" width="${w}" height="${rowH - 12}" fill="${CAT_COLOUR[c]}"><title>${esc(b.block)} · ${label} ${cap(c)}: ${b[param][c]} of ${b.samples} samples (${fmt(share(b, param, c) * 100, 0)} %)</title></rect>`;
+        if (w > 34) g += `<text x="${x + w / 2}" y="${y + 15}" text-anchor="middle" style="fill:#fff;font-weight:600">${fmt(share(b, param, c) * 100, 0)}</text>`;
+      }
+      x += w;
+    }
+  });
+  document.getElementById("chart").innerHTML =
+    `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label} rating shares by block">${g}</svg>`;
+  document.getElementById("legend").innerHTML =
+    `<span class="seg" role="group" aria-label="Parameter">` +
+    COUNT_PARAMS.map(([p, l]) => `<button type="button" aria-pressed="${p === param}" onclick="drawCounts(countsState, '${p}')">${l}</button>`).join("") +
+    `</span>` + cats.map(c => `<span style="--c:${CAT_COLOUR[c]}">${cap(c)}</span>`).join("");
+}
+
+function renderCounts(blocks, label) {
+  countsState = blocks;
+  const total = blocks.reduce((a, b) => a + b.samples, 0);
+  const tile = (k, v, s) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  const most = (p, cat) => [...blocks].sort((a, b) => share(b, p, cat) - share(a, p, cat))[0];
+  const acid = most("ph", "acidic"), pLow = most("p", "low");
+  const nLow = blocks.reduce((a, b) => a + b.n.low, 0) / total;
+  document.getElementById("tiles").innerHTML =
+    tile("Blocks compared", blocks.length, `${total.toLocaleString("en-IN")} lab-tested samples`) +
+    tile("Samples low in nitrogen", `${fmt(nLow * 100, 0)} %`, "across all blocks") +
+    tile("Most acidic block", esc(acid.block), `${fmt(share(acid, "ph", "acidic") * 100, 0)} % of samples acidic`) +
+    tile("Most phosphorus-deficient", esc(pLow.block), `${fmt(share(pLow, "p", "low") * 100, 0)} % of samples low`);
+  document.getElementById("chartTitle").textContent = "Share of samples in each rating, by block";
+  drawCounts(blocks, "p");
+  document.getElementById("tableTitle").textContent = "Most common rating per block";
+  const ratingCls = c => ({ high: "High", medium: "Medium", low: "Low" })[c] || "";
+  document.getElementById("table").innerHTML =
+    `<thead><tr><th>Block</th><th>District</th><th class="num">Samples</th>` +
+    COUNT_PARAMS.map(([, l]) => `<th>${l}</th>`).join("") + `</tr></thead><tbody>` +
+    blocks.map(b => `<tr><td>${esc(b.block)}</td><td>${esc(b.district)}</td><td class="num">${b.samples}</td>` +
+      COUNT_PARAMS.map(([p]) => { const [c, sh] = majority(b, p);
+        return `<td><span class="tag ${ratingCls(c)}" style="margin:0">${cap(c)}</span> <span class="sd">${fmt(sh * 100, 0)} % of samples</span></td>`; }).join("") +
+      `</tr>`).join("") + "</tbody>";
+  document.getElementById("note").innerHTML = "Official Soil Health Card lab results (soilhealth.dac.gov.in nutrient dashboard). " +
+    "The dashboard publishes how many samples fall in each rating, not the measured values. " +
+    "Limits: N low &lt; 280, high &gt; 560 · P low &lt; 10, high &gt; 25 · K low &lt; 120, high &gt; 280 kg/ha · OC low &lt; 0.5 %, high &gt; 0.75 %.";
+  document.getElementById("source").innerHTML = label;
+}
+
+// ---------------- switching between data sets ----------------
+const READINGS_LEGEND = document.getElementById("legend").innerHTML, READINGS_NOTE = document.getElementById("note").innerHTML;
+function readingsMode() {
+  document.getElementById("legend").innerHTML = READINGS_LEGEND;
+  document.getElementById("note").innerHTML = READINGS_NOTE;
+  document.getElementById("chartTitle").textContent = "Comparison across sites";
+  document.getElementById("tableTitle").textContent = "Site summary";
+}
+const HAS_COUNTS = typeof window.SOIL_COUNTS === "string" && window.SOIL_COUNTS.length > 0;
+const HAS_LAB = typeof window.SOIL_DATA === "string" && window.SOIL_DATA.length > 0;
+function showCounts() {
+  try { renderCounts(parseCounts(window.SOIL_COUNTS), `Showing <strong>${esc(window.SOIL_COUNTS_LABEL || "Soil Health Card lab results")}</strong>`); }
+  catch (e) { document.getElementById("source").innerHTML = `<span class="error">${esc(e.message)}</span>`; }
+  setSwitch("counts");
+}
+function setSwitch(current) {
+  const b = [];
+  if (HAS_COUNTS && current !== "counts") b.push(`<button class="link" onclick="showCounts()">Show Soil Health Card block results</button>`);
+  if (HAS_LAB && current !== "lab") b.push(`<button class="link" onclick="showLab()">Show Soil Health Card lab data</button>`);
+  if (current !== "sample") b.push(`<button class="link" onclick="showSample()">Show illustrative example from the slides</button>`);
+  document.getElementById("switch").innerHTML = b.join("");
+}
+function showSample() { load(SAMPLE, "Showing <strong>illustrative example data</strong> from the Review 1 slides (not measurements)"); setSwitch("sample"); }
+function showLab() { load(window.SOIL_DATA, `Showing <strong>${esc(window.SOIL_DATA_LABEL || "Soil Health Card lab data")}</strong>`); setSwitch("lab"); }
+function readFile(f) { f.text().then(t => { load(t, `Showing <strong>${esc(f.name)}</strong>`); setSwitch("file"); }); }
+
+document.getElementById("file").addEventListener("change", e => e.target.files[0] && readFile(e.target.files[0]));
+const drop = document.getElementById("drop");
+["dragenter", "dragover"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+document.addEventListener("drop", e => e.dataTransfer.files[0] && readFile(e.dataTransfer.files[0]));
+HAS_COUNTS ? showCounts() : HAS_LAB ? showLab() : showSample();
+</script>
+</body>
+</html>

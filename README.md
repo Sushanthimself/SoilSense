@@ -1,0 +1,170 @@
+# SoilSense: Low-Cost Sensor Testing of Soil pH and NPK, Validated with Soil Health Card Data from Bengaluru
+
+EVS Project, Department of Computer Science and Engineering,
+BMS Institute of Technology and Management, 2026-27.
+
+**Team:** Advaith Badam (1TD24CS015), Gunjan Sharma (1TD24CS082),
+Lahari S R Gupta (1TD24CS127), Sushant Singh Kandari (1TD24CS303)
+**Guide:** Dr. Basavaraj GN, Associate Professor, Dept. of CSE
+
+A low-cost, sensor-based system that measures soil **pH** and **Nitrogen,
+Phosphorus and Potassium (NPK)** for soil samples from several sites, then
+compares the sites using tables and graphs.
+
+Until the sensors are available, the project uses **real laboratory results from
+the Government of India Soil Health Card (SHC) scheme**: 8,773 lab-tested samples
+from the 9 blocks (taluks) of Bengaluru Urban and Bengaluru Rural, for the 2025-26
+and 2026-27 cycles. On that data it runs a **validation study**:
+- Do sites really differ?
+- Does one sample represent a site?
+- How many samples does a site need?
+- Is the pattern stable from year to year?
+
+Results: `analysis/output/validation_report.md` and section 11 of `docs/report.md`.
+
+## Project layout
+
+```
+firmware/soil_tester/soil_tester.ino   Arduino Uno sketch (pH + RS485 NPK + LCD, CSV over serial)
+analysis/log_serial.py                 saves the Arduino's readings to data/readings_<date>.csv
+analysis/validate_counts.py            validation study on SHC block counts (the main analysis)
+analysis/analyze.py                    per-site comparison of sensor readings: table, summary CSV, chart
+analysis/soil_rules.py                 SHC pH classes and N/P/K ratings used everywhere
+analysis/shc_import.py, validate.py    for per-sample SHC data or your own readings (see below)
+analysis/output/                       generated reports, tables and charts
+dashboard/index.html                   open in a browser: SHC block results, or any readings CSV
+dashboard/data.js                      dashboard data, written by validate_counts.py
+data/shc/bengaluru_block_counts.csv    SHC rating counts per block, as published on the dashboard
+data/shc/SOURCE.md                     where the SHC data comes from and how it was collected
+data/sample_readings_illustrative.csv  the illustrative values from the Review 1 slides
+docs/report.md                         full project write-up (source text)
+docs/EVS_Project_Report.pdf            the write-up as a formatted PDF, with figures
+docs/build_pdf.py                      rebuilds the PDF from report.md and analysis/output/
+```
+
+To rebuild the PDF after changing the report or re-running the analysis:
+
+```bash
+pip install reportlab
+```
+
+```bash
+python3 docs/build_pdf.py
+```
+
+## Running the validation study (no hardware needed)
+
+```bash
+pip install matplotlib
+```
+
+```bash
+python3 analysis/validate_counts.py data/shc/bengaluru_block_counts.csv
+```
+
+This writes `analysis/output/validation_report.md`, `validation_tables.csv`,
+`block_ratings.png`, `year_stability.png` and `dashboard/data.js`. Then open
+`dashboard/index.html` in a browser. Without matplotlib everything except the charts still runs.
+
+**Adding more sites or cycles.** On https://soilhealth.dac.gov.in/nutrient-dashboard pick a cycle,
+click **Filter**, choose a state and district (or a block, for village rows), switch to **Table View**
+and copy each row into `data/shc/bengaluru_block_counts.csv`. The columns are in the same order as the
+table: N, P, K and OC (High, Medium, Low), then EC (non-saline, saline), then pH (alkaline, acidic,
+neutral).
+
+**If you get per-sample data** (for example the paid Karnataka file on dataful.in, or your own
+readings), `analysis/shc_import.py` and `analysis/validate.py` also give site averages, spread and a
+sensor-accuracy simulation. Your own readings can be compared with lab values using
+`python3 analysis/validate.py data/shc_readings.csv --field data/field_readings.csv` (columns
+`site,ph` and optionally `nitrogen_mgkg,phosphorus_mgkg,potassium_mgkg`).
+
+## How it works
+
+```
+Soil sample ──► pH sensor ──┐
+                            ├──► Arduino Uno ──► LCD (live readings)
+Soil sample ──► NPK sensor ─┘   (RS485/Modbus)  └──► Serial ──► CSV ──► analysis ──► graphs & tables
+```
+
+1. **Site selection** – give every site an ID (e.g. `S1-Rice`).
+2. **Sample collection** – collect, label and store each sample separately.
+3. **Measurement** – insert the pH probe and NPK probe into the sample.
+4. **Arduino processing** – the sketch averages 5 readings and shows them on the LCD.
+5. **Data recording** – every reading is sent over USB as a CSV line and logged.
+6. **Comparative analysis** – `analyze.py` or the dashboard compares the sites.
+
+## Hardware
+
+| Part | Notes |
+|---|---|
+| Arduino Uno | |
+| Analog soil pH sensor module | signal → A0 |
+| RS485 soil NPK sensor (Modbus RTU, JXCT-type) | needs 9–24 V supply; 9600 baud, address 0x01 by default |
+| MAX485 RS485 module | RO → D2, DI → D3, DE + RE → D7, A/B → sensor A/B |
+| 16x2 LCD with I2C backpack | SDA → A4, SCL → A5, address 0x27 (or 0x3F) |
+| Jumper wires, 9–12 V power supply | connect all grounds together |
+
+## Software setup
+
+**Arduino:** open `firmware/soil_tester/soil_tester.ino` in the Arduino IDE,
+install *LiquidCrystal I2C* (Frank de Brabander) from the Library Manager,
+select *Arduino Uno* and upload. Open the Serial Monitor at 9600 baud with
+line ending *Newline*.
+
+Serial commands:
+
+| Command | Effect |
+|---|---|
+| `site S2-Maize` | set the label for the next readings |
+| `read` | take one averaged reading now |
+| `auto on` / `auto off` | automatic reading every 5 s |
+| `cal` | print the raw pH voltage, for calibration |
+
+**pH calibration (do this before collecting data).** The slope/offset in the
+sketch are starting values only. Put the probe in pH 4.00 buffer, type `cal`,
+note the voltage V1; repeat in pH 6.86 (or 7.00) buffer for V2. Then set
+`PH_SLOPE = (6.86 - 4.00) / (V2 - V1)` and `PH_OFFSET = 4.00 - PH_SLOPE * V1`
+and upload again.
+
+**Logging readings to a file** (close the Serial Monitor first):
+
+```bash
+pip install pyserial matplotlib
+```
+
+```bash
+python3 analysis/log_serial.py
+```
+
+```bash
+python3 analysis/log_serial.py --port /dev/cu.usbmodem1101
+```
+
+The first command lists ports; the second logs to `data/readings_<date>.csv`.
+You can type `site ...` and `read` in the same window.
+
+**Analysing:**
+
+```bash
+python3 analysis/analyze.py data/sample_readings_illustrative.csv
+```
+
+This prints the comparison, writes `analysis/output/site_summary.csv` (opens in
+Excel) and `analysis/output/comparison_chart.png`.
+
+**Dashboard:** open `dashboard/index.html` in a browser and pick or drop any
+readings CSV. It shows the illustrative slide data until you load your own.
+
+## Interpreting results
+
+* **pH** uses the Soil Health Card classes (6.5–7.5 normal, etc.).
+* **N, P, K** are rated Low / Medium / High with the Soil Health Card limits
+  (N 280–560, P 10–25, K 120–280 kg/ha). Sensor values in mg/kg are converted × 2.24.
+* Low-cost probes give indicative values; for a fair comparison keep moisture,
+  depth and probe placement the same at every site, and take several readings per site.
+
+## Data note
+
+`data/sample_readings_illustrative.csv` holds the **illustrative** values shown on
+the Review 1 slides, not field measurements. Replace it with logged readings
+once samples are collected.

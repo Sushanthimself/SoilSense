@@ -1,0 +1,121 @@
+section,block,parameter,metric,value
+site_differences,,n,chi2,84.00958416591759
+site_differences,,n,df,16
+site_differences,,n,p,3.126523798469856e-11
+site_differences,,n,v,0.1014781560324328
+site_differences,,p,chi2,886.7340868533473
+site_differences,,p,df,16
+site_differences,,p,p,1.9052346599313097e-178
+site_differences,,p,v,0.3297297195307139
+site_differences,,k,chi2,667.5814910164603
+site_differences,,k,df,16
+site_differences,,k,p,1.0176229012237942e-131
+site_differences,,k,v,0.2860620806329125
+site_differences,,oc,chi2,260.9247170947913
+site_differences,,oc,df,16
+site_differences,,oc,p,2.955549354863951e-46
+site_differences,,oc,v,0.1788404525392018
+site_differences,,ph,chi2,309.454886058164
+site_differences,,ph,df,16
+site_differences,,ph,p,2.8004963898285326e-56
+site_differences,,ph,v,0.19476316419502218
+majority_share,Anekal,n,low,1.0
+samples_needed,Anekal,n,needed,1
+majority_share,Anekal,p,high,0.6178
+samples_needed,Anekal,p,needed,50
+majority_share,Anekal,k,medium,0.5223
+samples_needed,Anekal,k,needed,>200
+majority_share,Anekal,oc,low,0.9554
+samples_needed,Anekal,oc,needed,1
+majority_share,Anekal,ph,neutral,0.6815
+samples_needed,Anekal,ph,needed,30
+majority_share,Bengaluru East,n,low,0.9675
+samples_needed,Bengaluru East,n,needed,1
+majority_share,Bengaluru East,p,medium,0.6104
+samples_needed,Bengaluru East,p,needed,40
+majority_share,Bengaluru East,k,high,0.539
+samples_needed,Bengaluru East,k,needed,30
+majority_share,Bengaluru East,oc,low,0.7403
+samples_needed,Bengaluru East,oc,needed,10
+majority_share,Bengaluru East,ph,neutral,0.9416
+samples_needed,Bengaluru East,ph,needed,1
+majority_share,Bengaluru North,n,low,0.9283
+samples_needed,Bengaluru North,n,needed,3
+majority_share,Bengaluru North,p,low,0.5563
+samples_needed,Bengaluru North,p,needed,75
+majority_share,Bengaluru North,k,high,0.6416
+samples_needed,Bengaluru North,k,needed,30
+majority_share,Bengaluru North,oc,low,0.8669
+samples_needed,Bengaluru North,oc,needed,5
+majority_share,Bengaluru North,ph,neutral,0.9454
+samples_needed,Bengaluru North,ph,needed,3
+majority_share,Bengaluru South,n,low,0.9857
+samples_needed,Bengaluru South,n,needed,1
+majority_share,Bengaluru South,p,low,0.4048
+samples_needed,Bengaluru South,p,needed,>200
+majority_share,Bengaluru South,k,medium,0.7238
+samples_needed,Bengaluru South,k,needed,10
+majority_share,Bengaluru South,oc,low,0.9333
+samples_needed,Bengaluru South,oc,needed,3
+majority_share,Bengaluru South,ph,neutral,0.7286
+samples_needed,Bengaluru South,ph,needed,15
+majority_share,Yelahanka,n,low,1.0
+samples_needed,Yelahanka,n,needed,1
+majority_share,Yelahanka,p,high,0.7621
+samples_needed,Yelahanka,p,needed,10
+majority_share,Yelahanka,k,medium,0.7282
+samples_needed,Yelahanka,k,needed,15
+majority_share,Yelahanka,oc,low,0.9709
+samples_needed,Yelahanka,oc,needed,1
+majority_share,Yelahanka,ph,acidic,0.5922
+samples_needed,Yelahanka,ph,needed,100
+majority_share,Devanahalli,n,low,0.9983
+samples_needed,Devanahalli,n,needed,1
+majority_share,Devanahalli,p,high,0.7332
+samples_needed,Devanahalli,p,needed,10
+majority_share,Devanahalli,k,medium,0.4547
+samples_needed,Devanahalli,k,needed,100
+majority_share,Devanahalli,oc,low,0.9866
+samples_needed,Devanahalli,oc,needed,1
+majority_share,Devanahalli,ph,neutral,0.75
+samples_needed,Devanahalli,ph,needed,15
+majority_share,Doddaballapur,n,low,0.9823
+samples_needed,Doddaballapur,n,needed,1
+majority_share,Doddaballapur,p,medium,0.4818
+samples_needed,Doddaballapur,p,needed,>200
+majority_share,Doddaballapur,k,medium,0.7274
+samples_needed,Doddaballapur,k,needed,10
+majority_share,Doddaballapur,oc,low,0.8241
+samples_needed,Doddaballapur,oc,needed,5
+majority_share,Doddaballapur,ph,neutral,0.8117
+samples_needed,Doddaballapur,ph,needed,7
+majority_share,Hoskote,n,low,0.9926
+samples_needed,Hoskote,n,needed,1
+majority_share,Hoskote,p,high,0.4875
+samples_needed,Hoskote,p,needed,150
+majority_share,Hoskote,k,medium,0.4271
+samples_needed,Hoskote,k,needed,150
+majority_share,Hoskote,oc,low,0.9367
+samples_needed,Hoskote,oc,needed,3
+majority_share,Hoskote,ph,neutral,0.7673
+samples_needed,Hoskote,ph,needed,15
+majority_share,Nelamangala,n,low,0.9623
+samples_needed,Nelamangala,n,needed,1
+majority_share,Nelamangala,p,high,0.4136
+samples_needed,Nelamangala,p,needed,>200
+majority_share,Nelamangala,k,medium,0.5832
+samples_needed,Nelamangala,k,needed,20
+majority_share,Nelamangala,oc,low,0.8238
+samples_needed,Nelamangala,oc,needed,5
+majority_share,Nelamangala,ph,neutral,0.6233
+samples_needed,Nelamangala,ph,needed,75
+year_stability,,n,same_majority,9/9
+year_stability,,n,r_share_low,-0.29825863526967855
+year_stability,,p,same_majority,4/9
+year_stability,,p,r_share_low,0.46860493283380156
+year_stability,,k,same_majority,4/9
+year_stability,,k,r_share_low,0.3412409436369982
+year_stability,,oc,same_majority,9/9
+year_stability,,oc,r_share_low,0.2214261463288153
+year_stability,,ph,same_majority,8/9
+year_stability,,ph,r_share_acidic,0.4357148038962467

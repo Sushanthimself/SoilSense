@@ -1,0 +1,19 @@
+cycle,district,block,n_high,n_medium,n_low,p_high,p_medium,p_low,k_high,k_medium,k_low,oc_high,oc_medium,oc_low,ec_nonsaline,ec_saline,ph_alkaline,ph_acidic,ph_neutral
+2026-27,Bengaluru Urban,Anekal,0,0,157,97,56,4,11,82,64,0,7,150,157,0,0,50,107
+2026-27,Bengaluru Urban,Bengaluru East,0,5,149,10,94,50,83,38,33,6,34,114,153,1,0,9,145
+2026-27,Bengaluru Urban,Bengaluru North,0,21,272,105,25,163,188,92,13,23,16,254,293,0,0,16,277
+2026-27,Bengaluru Urban,Bengaluru South,0,3,207,63,62,85,45,152,13,3,11,196,209,1,0,57,153
+2026-27,Bengaluru Urban,Yelahanka,0,0,206,157,43,6,52,150,4,0,6,200,206,0,0,122,84
+2026-27,Bengaluru Rural,Devanahalli,0,1,595,437,49,110,180,271,145,1,7,588,596,0,0,149,447
+2026-27,Bengaluru Rural,Doddaballapur,1,16,944,423,463,75,173,699,89,20,149,792,961,0,0,181,780
+2026-27,Bengaluru Rural,Hoskote,0,5,674,331,239,109,180,290,209,7,36,636,679,0,0,158,521
+2026-27,Bengaluru Rural,Nelamangala,3,28,792,340,312,170,169,480,174,35,110,678,820,3,1,309,513
+2025-26,Bengaluru Urban,Anekal,75,9,436,257,217,46,164,271,85,84,6,430,519,1,32,7,481
+2025-26,Bengaluru Urban,Bengaluru East,0,6,160,82,62,22,66,80,20,6,14,146,135,31,4,1,161
+2025-26,Bengaluru Urban,Bengaluru North,1,0,131,41,67,24,64,66,2,2,16,114,128,4,0,0,132
+2025-26,Bengaluru Urban,Bengaluru South,34,17,358,96,209,104,130,223,56,51,22,336,399,10,1,10,398
+2025-26,Bengaluru Urban,Yelahanka,0,1,555,253,238,65,337,148,71,1,13,542,334,222,0,148,408
+2025-26,Bengaluru Rural,Devanahalli,0,3,498,306,153,42,127,170,204,3,15,483,501,0,0,205,296
+2025-26,Bengaluru Rural,Doddaballapur,1,3,1090,587,385,122,392,323,379,4,103,987,888,206,0,224,870
+2025-26,Bengaluru Rural,Hoskote,0,16,586,287,197,118,164,227,211,21,88,493,579,23,0,13,589
+2025-26,Bengaluru Rural,Nelamangala,0,17,697,120,386,208,227,419,68,19,97,598,713,1,0,91,623

@@ -1,0 +1,5 @@
+site,readings,ph_mean,N_mean,P_mean,K_mean,ph_sd,N_sd,P_sd,K_sd,ph_class,N_rating,P_rating,K_rating,assessment
+Rice,1,6.2,45.0,18.0,110.0,0.0,0.0,0.0,0.0,Slightly acidic,Low,High,Medium,pH suits most crops; low N
+Maize,1,6.5,52.0,22.0,135.0,0.0,0.0,0.0,0.0,Slightly acidic,Low,High,High,pH suits most crops; low N
+Tomato,1,6.8,60.0,28.0,160.0,0.0,0.0,0.0,0.0,Normal,Low,High,High,pH suits most crops; low N
+Spinach,1,6.4,70.0,25.0,145.0,0.0,0.0,0.0,0.0,Slightly acidic,Low,High,High,pH suits most crops; low N

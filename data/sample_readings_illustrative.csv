@@ -1,0 +1,5 @@
+site,sample,ph,nitrogen_mgkg,phosphorus_mgkg,potassium_mgkg
+Rice,1,6.2,45,18,110
+Maize,1,6.5,52,22,135
+Tomato,1,6.8,60,28,160
+Spinach,1,6.4,70,25,145
