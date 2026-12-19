@@ -278,7 +278,7 @@ function showReadings() {
 }
 function setReadingsView(v) {
   readingsView = v;
-  if (currentSet === "file" && uploaded) uploaded.view = v;
+  if (currentSet === "file" && uploaded) { uploaded.view = v; saveStored(); }
   showReadings(); setSwitch(currentSet);
 }
 // ---------------- Soil Health Card rating counts (block level) ----------------
@@ -413,11 +413,23 @@ function showCounts() {
   catch (e) { document.getElementById("source").innerHTML = `<span class="error">${esc(e.message)}</span>`; }
   setSwitch("counts");
 }
-let currentSet = null, uploaded = null;   // uploaded: the last file you opened, kept so you can come back to it
+// The last file you opened is kept in this browser (localStorage), so it is still there after a reload.
+// It never leaves your computer. "Remove this file" forgets it.
+const STORE_KEY = "soilsense.uploaded";
+function loadStored() {
+  try { const u = JSON.parse(localStorage.getItem(STORE_KEY)); return u && typeof u.text === "string" && u.name ? u : null; }
+  catch (e) { return null; }
+}
+function saveStored() {
+  try { uploaded ? localStorage.setItem(STORE_KEY, JSON.stringify(uploaded)) : localStorage.removeItem(STORE_KEY); }
+  catch (e) { /* storage full or blocked: the file still works until the page is closed */ }
+}
+let currentSet = null, uploaded = loadStored();
 function setSwitch(current) {
   currentSet = current;
   const b = [];
   if (uploaded && current !== "file") b.push(`<button class="link" onclick="showUploaded()">Back to ${esc(uploaded.name)}</button>`);
+  if (uploaded && current === "file") b.push(`<button class="link" onclick="forgetUploaded()">Remove this file</button>`);
   if (lastReadings) b.push(readingsView === "blocks"
     ? `<button class="link" onclick="setReadingsView('averages')">Show site averages chart</button>`
     : `<button class="link" onclick="setReadingsView('blocks')">Show as rating blocks</button>`);
@@ -428,9 +440,10 @@ function setSwitch(current) {
 }
 function showSample() { readingsView = "averages"; load(SAMPLE, "Showing <strong>illustrative example data</strong> from the Review 1 slides (not measurements)"); setSwitch("sample"); }
 function showLab() { load(window.SOIL_DATA, `Showing <strong>${esc(window.SOIL_DATA_LABEL || "Soil Health Card lab data")}</strong>`); setSwitch("lab"); }
-function readFile(f) { f.text().then(t => { uploaded = { name: f.name, text: t, view: "blocks" }; readingsView = "blocks"; showUploaded(); }); }
+function readFile(f) { f.text().then(t => { uploaded = { name: f.name, text: t, view: "blocks" }; saveStored(); showUploaded(); }); }
+function forgetUploaded() { uploaded = null; saveStored(); HAS_COUNTS ? showCounts() : HAS_LAB ? showLab() : showSample(); }
 function showUploaded() {
-  readingsView = uploaded.view;
+  readingsView = uploaded.view === "averages" ? "averages" : "blocks";
   load(uploaded.text, `Showing <strong>${esc(uploaded.name)}</strong>`);
   setSwitch("file");
 }
@@ -443,7 +456,7 @@ const drop = document.getElementById("drop");
 ["dragenter", "dragover"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
 document.addEventListener("drop", e => e.dataTransfer.files[0] && readFile(e.dataTransfer.files[0]));
-HAS_COUNTS ? showCounts() : HAS_LAB ? showLab() : showSample();
+uploaded ? showUploaded() : HAS_COUNTS ? showCounts() : HAS_LAB ? showLab() : showSample();
 </script>
 </body>
 </html>
