@@ -34,8 +34,8 @@ potassium, organic carbon and pH.
 <tr>
 <td width="50%"><b>pH view</b>: Yelahanka stands out as the most acidic block.<br><br>
 <img src="docs/screenshots/dashboard-ph.png" alt="Dashboard pH view by block"></td>
-<td width="50%"><b>Sensor-readings view</b>: the illustrative values from the Review 1 slides.<br><br>
-<img src="docs/screenshots/dashboard-slides-example.png" alt="Dashboard comparing pH and NPK across four crop sites"></td>
+<td width="50%"><b>Your own readings</b>: an uploaded CSV shown as rating blocks per site (here <code>data/test_readings_made_up.csv</code>).<br><br>
+<img src="docs/screenshots/dashboard-your-readings.png" alt="Dashboard showing uploaded readings as potassium rating shares for five sites"></td>
 </tr>
 </table>
 

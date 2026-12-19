@@ -101,12 +101,6 @@
 
 <script src="data.js"></script>
 <script>
-const SAMPLE = `site,sample,ph,nitrogen_mgkg,phosphorus_mgkg,potassium_mgkg
-Rice,1,6.2,45,18,110
-Maize,1,6.5,52,22,135
-Tomato,1,6.8,60,28,160
-Spinach,1,6.4,70,25,145`;
-
 // Soil Health Card thresholds - keep in step with analysis/soil_rules.py
 const PH_CLASSES = [[4.5,"Strongly acidic"],[5.5,"Moderately acidic"],[6.5,"Slightly acidic"],[7.5,"Normal"],
   [8.5,"Slightly alkaline"],[9.5,"Moderately alkaline (sodic)"],[99,"Strongly alkaline (highly sodic)"]];
@@ -252,14 +246,14 @@ function load(text, label) {
   lastReadings = null;
   if (/(^|,)n_low(,|$)/.test(head)) {
     try { renderCounts(parseCounts(text), label); }
-    catch (e) { document.getElementById("source").innerHTML = `<span class="error">Couldn't read that file: ${esc(e.message)}</span>`; }
+    catch (e) { clearView(); document.getElementById("source").innerHTML = `<span class="error">Couldn't read that file: ${esc(e.message)}</span>`; }
     return;
   }
   let parsed;
   try { parsed = parseCSV(text); }
   catch (e) {
-    readingsMode();
-    document.getElementById("source").innerHTML = `<span class="error">Couldn't read that file: ${esc(e.message)}</span> <button class="link" onclick="showSample()">Show sample data</button>`;
+    clearView();
+    document.getElementById("source").innerHTML = `<span class="error">Couldn't read that file: ${esc(e.message)}</span>`;
     return;
   }
   lastReadings = { parsed, label };
@@ -435,13 +429,22 @@ function setSwitch(current) {
     : `<button class="link" onclick="setReadingsView('blocks')">Show as rating blocks</button>`);
   if (HAS_COUNTS && current !== "counts") b.push(`<button class="link" onclick="showCounts()">Show Soil Health Card block results</button>`);
   if (HAS_LAB && current !== "lab") b.push(`<button class="link" onclick="showLab()">Show Soil Health Card lab data</button>`);
-  if (current !== "sample") b.push(`<button class="link" onclick="showSample()">Show illustrative example from the slides</button>`);
   document.getElementById("switch").innerHTML = b.join("");
 }
-function showSample() { readingsView = "averages"; load(SAMPLE, "Showing <strong>illustrative example data</strong> from the Review 1 slides (not measurements)"); setSwitch("sample"); }
+function clearView() {
+  for (const id of ["tiles", "chart", "table", "legend", "note"]) document.getElementById(id).innerHTML = "";
+  for (const id of ["chartTitle", "tableTitle"]) document.getElementById(id).textContent = "";
+}
+function showEmpty() {   // only when there is no data.js and no saved file
+  lastReadings = null;
+  clearView();
+  document.getElementById("source").innerHTML = "No data loaded yet: open a readings CSV.";
+  setSwitch("empty");
+}
 function showLab() { load(window.SOIL_DATA, `Showing <strong>${esc(window.SOIL_DATA_LABEL || "Soil Health Card lab data")}</strong>`); setSwitch("lab"); }
 function readFile(f) { f.text().then(t => { uploaded = { name: f.name, text: t, view: "blocks" }; saveStored(); showUploaded(); }); }
-function forgetUploaded() { uploaded = null; saveStored(); HAS_COUNTS ? showCounts() : HAS_LAB ? showLab() : showSample(); }
+function showDefault() { HAS_COUNTS ? showCounts() : HAS_LAB ? showLab() : showEmpty(); }
+function forgetUploaded() { uploaded = null; saveStored(); showDefault(); }
 function showUploaded() {
   readingsView = uploaded.view === "averages" ? "averages" : "blocks";
   load(uploaded.text, `Showing <strong>${esc(uploaded.name)}</strong>`);
@@ -456,7 +459,7 @@ const drop = document.getElementById("drop");
 ["dragenter", "dragover"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
 document.addEventListener("drop", e => e.dataTransfer.files[0] && readFile(e.dataTransfer.files[0]));
-uploaded ? showUploaded() : HAS_COUNTS ? showCounts() : HAS_LAB ? showLab() : showSample();
+uploaded ? showUploaded() : showDefault();
 </script>
 </body>
 </html>
