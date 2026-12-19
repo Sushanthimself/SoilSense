@@ -4,7 +4,7 @@ EVS Project, Department of Computer Science and Engineering,
 BMS Institute of Technology and Management, 2026-27.
 
 **Team:** Advaith Badam (1TD24CS015), Gunjan Sharma (1TD24CS082),
-Lahari S R Gupta (1TD24CS127), Sushant Singh Kandari (1TD24CS303)
+Lahari S R Gupta (1TD24CS127), Sushant Singh Kandari (1TD24CS303)<br>
 **Guide:** Dr. Basavaraj GN, Associate Professor, Dept. of CSE
 
 A low-cost, sensor-based system that measures soil **pH** and **Nitrogen,
