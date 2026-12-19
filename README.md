@@ -22,6 +22,28 @@ and 2026-27 cycles. On that data it runs a **validation study**:
 
 Results: `analysis/output/validation_report.md` and section 11 of `docs/report.md`.
 
+## Screenshots
+
+**Dashboard: Soil Health Card results by block.** Share of samples rated
+High / Medium / Low for each block, switchable between nitrogen, phosphorus,
+potassium, organic carbon and pH.
+
+![Dashboard showing phosphorus ratings for the 9 Bengaluru blocks](docs/screenshots/dashboard-soil-health-card.png)
+
+<table>
+<tr>
+<td width="50%"><b>pH view</b>: Yelahanka stands out as the most acidic block.<br><br>
+<img src="docs/screenshots/dashboard-ph.png" alt="Dashboard pH view by block"></td>
+<td width="50%"><b>Sensor-readings view</b>: the illustrative values from the Review 1 slides.<br><br>
+<img src="docs/screenshots/dashboard-slides-example.png" alt="Dashboard comparing pH and NPK across four crop sites"></td>
+</tr>
+</table>
+
+**Project report** ([PDF](docs/EVS_Project_Report.pdf)): cover, methodology and system
+architecture, and validation results.
+
+![Three pages of the project report](docs/screenshots/report-pages.png)
+
 ## Project layout
 
 ```
@@ -38,6 +60,7 @@ data/shc/bengaluru_block_counts.csv    SHC rating counts per block, as published
 data/shc/SOURCE.md                     where the SHC data comes from and how it was collected
 data/sample_readings_illustrative.csv  the illustrative values from the Review 1 slides
 docs/report.md                         full project write-up (source text)
+docs/screenshots/                      dashboard and report screenshots used in this README
 docs/EVS_Project_Report.pdf            the write-up as a formatted PDF, with figures
 docs/build_pdf.py                      rebuilds the PDF from report.md and analysis/output/
 ```

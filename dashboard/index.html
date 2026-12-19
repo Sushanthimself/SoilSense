@@ -334,9 +334,10 @@ function renderCounts(blocks, label) {
     COUNT_PARAMS.map(([, l]) => `<th>${l}</th>`).join("") + `</tr></thead><tbody>` +
     blocks.map(b => `<tr><td>${esc(b.block)}</td><td>${esc(b.district)}</td><td class="num">${b.samples}</td>` +
       COUNT_PARAMS.map(([p]) => { const [c, sh] = majority(b, p);
-        return `<td><span class="tag ${ratingCls(c)}" style="margin:0">${cap(c)}</span> <span class="sd">${fmt(sh * 100, 0)} % of samples</span></td>`; }).join("") +
+        return `<td><span class="tag ${ratingCls(c)}" style="margin:0">${cap(c)}</span> <span class="sd">${fmt(sh * 100, 0)} %</span></td>`; }).join("") +
       `</tr>`).join("") + "</tbody>";
-  document.getElementById("note").innerHTML = "Official Soil Health Card lab results (soilhealth.dac.gov.in nutrient dashboard). " +
+  document.getElementById("note").innerHTML = "Each cell shows the block's most common rating and the share of its samples with that rating. " +
+    "Official Soil Health Card lab results (soilhealth.dac.gov.in nutrient dashboard). " +
     "The dashboard publishes how many samples fall in each rating, not the measured values. " +
     "Limits: N low &lt; 280, high &gt; 560 · P low &lt; 10, high &gt; 25 · K low &lt; 120, high &gt; 280 kg/ha · OC low &lt; 0.5 %, high &gt; 0.75 %.";
   document.getElementById("source").innerHTML = label;
