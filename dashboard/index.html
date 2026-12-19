@@ -153,7 +153,7 @@ function parseCSV(text) {
     sites.get(name).push(r);
   }
   const summary = [...sites].map(([site, rs]) => {
-    const s = { site, n: rs.length, sd: {}, lo: {}, hi: {} };
+    const s = { site, n: rs.length, rows: rs, sd: {}, lo: {}, hi: {} };
     for (const k of ["ph", "N", "P", "K"]) {
       const v = rs.map(r => r[k]).sort((a, b) => a - b);
       const mean = v.reduce((a, x) => a + x, 0) / v.length;
@@ -245,17 +245,38 @@ function render({ summary, skipped, rows }, label) {
     (skipped ? ` · ${skipped} incomplete row${skipped === 1 ? "" : "s"} skipped` : "");
 }
 
+let readingsView = "averages", lastReadings = null;   // readings: "blocks" (rating shares per site) or "averages"
+
 function load(text, label) {
   const head = text.split(/\r?\n/, 1)[0].toLowerCase();
+  lastReadings = null;
   if (/(^|,)n_low(,|$)/.test(head)) {
     try { renderCounts(parseCounts(text), label); }
     catch (e) { document.getElementById("source").innerHTML = `<span class="error">Couldn't read that file: ${esc(e.message)}</span>`; }
     return;
   }
-  readingsMode();
-  try { render(parseCSV(text), label); }
-  catch (e) { document.getElementById("source").innerHTML = `<span class="error">Couldn't read that file: ${esc(e.message)}</span> <button class="link" onclick="showSample()">Show sample data</button>`; }
+  let parsed;
+  try { parsed = parseCSV(text); }
+  catch (e) {
+    readingsMode();
+    document.getElementById("source").innerHTML = `<span class="error">Couldn't read that file: ${esc(e.message)}</span> <button class="link" onclick="showSample()">Show sample data</button>`;
+    return;
+  }
+  lastReadings = { parsed, label };
+  showReadings();
 }
+function showReadings() {
+  const { parsed, label } = lastReadings;
+  const skippedNote = parsed.skipped ? ` · ${parsed.skipped} incomplete row${parsed.skipped === 1 ? "" : "s"} skipped` : "";
+  if (readingsView === "blocks") {
+    renderCounts(readingsToBlocks(parsed), label, true);
+    document.getElementById("source").innerHTML += skippedNote;
+  } else {
+    readingsMode();
+    render(parsed, label);
+  }
+}
+function setReadingsView(v) { readingsView = v; showReadings(); setSwitch(currentSet); }
 // ---------------- Soil Health Card rating counts (block level) ----------------
 const COUNT_PARAMS = [
   ["n", "Nitrogen", ["high", "medium", "low"]], ["p", "Phosphorus", ["high", "medium", "low"]],
@@ -263,7 +284,23 @@ const COUNT_PARAMS = [
   ["ph", "pH", ["acidic", "neutral", "alkaline"]]];
 const CAT_COLOUR = { high: "#2f6f3e", medium: "#c9a227", low: "#b4432f", acidic: "#b4432f", neutral: "#5b8ec4", alkaline: "#7d4fa0" };
 const cap = s => s[0].toUpperCase() + s.slice(1);
-let countsState = null;
+let countsState = null, countsParams = COUNT_PARAMS;
+const READING_PARAMS = COUNT_PARAMS.filter(([p]) => p !== "oc");     // the sensors don't measure organic carbon
+
+// Sensor readings -> the same shape as Soil Health Card block counts: per site, how many readings fall in each rating.
+function readingsToBlocks(parsed) {
+  const phCat = ph => { const c = phClass(ph); return /acidic/i.test(c) ? "acidic" : /alkaline/i.test(c) ? "alkaline" : "neutral"; };
+  return parsed.summary.map(s => {
+    const b = { block: s.site, district: "", samples: s.n,
+      n: { high: 0, medium: 0, low: 0 }, p: { high: 0, medium: 0, low: 0 }, k: { high: 0, medium: 0, low: 0 },
+      ph: { acidic: 0, neutral: 0, alkaline: 0 } };
+    for (const r of s.rows) {
+      for (const nut of ["N", "P", "K"]) b[nut.toLowerCase()][rating(nut, r[nut]).toLowerCase()]++;
+      b.ph[phCat(r.ph)]++;
+    }
+    return b;
+  });
+}
 
 function parseCounts(text) {
   const lines = text.split(/\r?\n/).filter(l => l.trim() && !l.startsWith("#"));
@@ -285,7 +322,7 @@ const share = (b, p, cat) => { const t = Object.values(b[p]).reduce((a, x) => a 
 const majority = (b, p) => { const [cat] = Object.entries(b[p]).sort((x, y) => y[1] - x[1])[0]; return [cat, share(b, p, cat)]; };
 
 function drawCounts(blocks, param) {
-  const [, label, cats] = COUNT_PARAMS.find(([p]) => p === param);
+  const [, label, cats] = countsParams.find(([p]) => p === param);
   const W = 1000, rowH = 34, m = { t: 10, r: 20, b: 34, l: 170 }, iw = W - m.l - m.r;
   const H = m.t + m.b + rowH * blocks.length;
   let g = "";
@@ -299,47 +336,60 @@ function drawCounts(blocks, param) {
     for (const c of cats) {
       const w = share(b, param, c) * iw;
       if (w > 0) {
-        g += `<rect x="${x}" y="${y}" width="${w}" height="${rowH - 12}" fill="${CAT_COLOUR[c]}"><title>${esc(b.block)} · ${label} ${cap(c)}: ${b[param][c]} of ${b.samples} samples (${fmt(share(b, param, c) * 100, 0)} %)</title></rect>`;
+        g += `<rect x="${x}" y="${y}" width="${w}" height="${rowH - 12}" fill="${CAT_COLOUR[c]}"><title>${esc(b.block)} · ${label} ${cap(c)}: ${b[param][c]} of ${b.samples} ${countsWords.items} (${fmt(share(b, param, c) * 100, 0)} %)</title></rect>`;
         if (w > 34) g += `<text x="${x + w / 2}" y="${y + 15}" text-anchor="middle" style="fill:#fff;font-weight:600">${fmt(share(b, param, c) * 100, 0)}</text>`;
       }
       x += w;
     }
   });
   document.getElementById("chart").innerHTML =
-    `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label} rating shares by block">${g}</svg>`;
+    `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label} rating shares by ${countsWords.unit}">${g}</svg>`;
   document.getElementById("legend").innerHTML =
     `<span class="seg" role="group" aria-label="Parameter">` +
-    COUNT_PARAMS.map(([p, l]) => `<button type="button" aria-pressed="${p === param}" onclick="drawCounts(countsState, '${p}')">${l}</button>`).join("") +
+    countsParams.map(([p, l]) => `<button type="button" aria-pressed="${p === param}" onclick="drawCounts(countsState, '${p}')">${l}</button>`).join("") +
     `</span>` + cats.map(c => `<span style="--c:${CAT_COLOUR[c]}">${cap(c)}</span>`).join("");
 }
 
-function renderCounts(blocks, label) {
+let countsWords = { unit: "block", Unit: "Block", items: "samples" };
+
+function renderCounts(blocks, label, fromReadings = false) {
   countsState = blocks;
+  countsParams = fromReadings ? READING_PARAMS : COUNT_PARAMS;
+  countsWords = fromReadings ? { unit: "site", Unit: "Site", items: "readings" } : { unit: "block", Unit: "Block", items: "samples" };
+  const { unit, Unit, items } = countsWords;
   const total = blocks.reduce((a, b) => a + b.samples, 0);
   const tile = (k, v, s) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
   const most = (p, cat) => [...blocks].sort((a, b) => share(b, p, cat) - share(a, p, cat))[0];
-  const acid = most("ph", "acidic"), pLow = most("p", "low");
+  const mostTile = (title, p, cat, word) => {
+    const b = most(p, cat), sh = share(b, p, cat);
+    return sh > 0 ? tile(title, esc(b.block), `${fmt(sh * 100, 0)} % of ${items} ${word}`) : tile(title, "None", `no ${items} rated ${word}`);
+  };
   const nLow = blocks.reduce((a, b) => a + b.n.low, 0) / total;
   document.getElementById("tiles").innerHTML =
-    tile("Blocks compared", blocks.length, `${total.toLocaleString("en-IN")} lab-tested samples`) +
-    tile("Samples low in nitrogen", `${fmt(nLow * 100, 0)} %`, "across all blocks") +
-    tile("Most acidic block", esc(acid.block), `${fmt(share(acid, "ph", "acidic") * 100, 0)} % of samples acidic`) +
-    tile("Most phosphorus-deficient", esc(pLow.block), `${fmt(share(pLow, "p", "low") * 100, 0)} % of samples low`);
-  document.getElementById("chartTitle").textContent = "Share of samples in each rating, by block";
+    tile(`${Unit}s compared`, blocks.length, `${total.toLocaleString("en-IN")} ${fromReadings ? "readings" : "lab-tested samples"}`) +
+    tile(`${cap(items)} low in nitrogen`, `${fmt(nLow * 100, 0)} %`, `across all ${unit}s`) +
+    mostTile(`Most acidic ${unit}`, "ph", "acidic", "acidic") +
+    mostTile("Most phosphorus-deficient", "p", "low", "low");
+  document.getElementById("chartTitle").textContent = `Share of ${items} in each rating, by ${unit}`;
   drawCounts(blocks, "p");
-  document.getElementById("tableTitle").textContent = "Most common rating per block";
+  document.getElementById("tableTitle").textContent = `Most common rating per ${unit}`;
   const ratingCls = c => ({ high: "High", medium: "Medium", low: "Low" })[c] || "";
   document.getElementById("table").innerHTML =
-    `<thead><tr><th>Block</th><th>District</th><th class="num">Samples</th>` +
-    COUNT_PARAMS.map(([, l]) => `<th>${l}</th>`).join("") + `</tr></thead><tbody>` +
-    blocks.map(b => `<tr><td>${esc(b.block)}</td><td>${esc(b.district)}</td><td class="num">${b.samples}</td>` +
-      COUNT_PARAMS.map(([p]) => { const [c, sh] = majority(b, p);
+    `<thead><tr><th>${Unit}</th>${fromReadings ? "" : "<th>District</th>"}<th class="num">${cap(items)}</th>` +
+    countsParams.map(([, l]) => `<th>${l}</th>`).join("") + `</tr></thead><tbody>` +
+    blocks.map(b => `<tr><td>${esc(b.block)}</td>${fromReadings ? "" : `<td>${esc(b.district)}</td>`}<td class="num">${b.samples}</td>` +
+      countsParams.map(([p]) => { const [c, sh] = majority(b, p);
         return `<td><span class="tag ${ratingCls(c)}" style="margin:0">${cap(c)}</span> <span class="sd">${fmt(sh * 100, 0)} %</span></td>`; }).join("") +
       `</tr>`).join("") + "</tbody>";
-  document.getElementById("note").innerHTML = "Each cell shows the block's most common rating and the share of its samples with that rating. " +
-    "Official Soil Health Card lab results (soilhealth.dac.gov.in nutrient dashboard). " +
-    "The dashboard publishes how many samples fall in each rating, not the measured values. " +
-    "Limits: N low &lt; 280, high &gt; 560 · P low &lt; 10, high &gt; 25 · K low &lt; 120, high &gt; 280 kg/ha · OC low &lt; 0.5 %, high &gt; 0.75 %.";
+  document.getElementById("note").innerHTML = `Each cell shows the ${unit}'s most common rating and the share of its ${items} with that rating. ` +
+    (fromReadings
+      ? "Every reading is rated on its own with the Soil Health Card limits (mg/kg × 2.24 = kg/ha): " +
+        "N low &lt; 280, high &gt; 560 · P low &lt; 10, high &gt; 25 · K low &lt; 120, high &gt; 280 kg/ha. " +
+        "pH: acidic up to 6.5, neutral above 6.5 up to 7.5, alkaline above 7.5 (same classes as the averages table). " +
+        "Low-cost sensor readings are indicative, not a lab result."
+      : "Official Soil Health Card lab results (soilhealth.dac.gov.in nutrient dashboard). " +
+        "The dashboard publishes how many samples fall in each rating, not the measured values. " +
+        "Limits: N low &lt; 280, high &gt; 560 · P low &lt; 10, high &gt; 25 · K low &lt; 120, high &gt; 280 kg/ha · OC low &lt; 0.5 %, high &gt; 0.75 %.");
   document.getElementById("source").innerHTML = label;
 }
 
@@ -354,22 +404,31 @@ function readingsMode() {
 const HAS_COUNTS = typeof window.SOIL_COUNTS === "string" && window.SOIL_COUNTS.length > 0;
 const HAS_LAB = typeof window.SOIL_DATA === "string" && window.SOIL_DATA.length > 0;
 function showCounts() {
+  lastReadings = null;
   try { renderCounts(parseCounts(window.SOIL_COUNTS), `Showing <strong>${esc(window.SOIL_COUNTS_LABEL || "Soil Health Card lab results")}</strong>`); }
   catch (e) { document.getElementById("source").innerHTML = `<span class="error">${esc(e.message)}</span>`; }
   setSwitch("counts");
 }
+let currentSet = null;
 function setSwitch(current) {
+  currentSet = current;
   const b = [];
+  if (lastReadings) b.push(readingsView === "blocks"
+    ? `<button class="link" onclick="setReadingsView('averages')">Show site averages chart</button>`
+    : `<button class="link" onclick="setReadingsView('blocks')">Show as rating blocks</button>`);
   if (HAS_COUNTS && current !== "counts") b.push(`<button class="link" onclick="showCounts()">Show Soil Health Card block results</button>`);
   if (HAS_LAB && current !== "lab") b.push(`<button class="link" onclick="showLab()">Show Soil Health Card lab data</button>`);
   if (current !== "sample") b.push(`<button class="link" onclick="showSample()">Show illustrative example from the slides</button>`);
   document.getElementById("switch").innerHTML = b.join("");
 }
-function showSample() { load(SAMPLE, "Showing <strong>illustrative example data</strong> from the Review 1 slides (not measurements)"); setSwitch("sample"); }
+function showSample() { readingsView = "averages"; load(SAMPLE, "Showing <strong>illustrative example data</strong> from the Review 1 slides (not measurements)"); setSwitch("sample"); }
 function showLab() { load(window.SOIL_DATA, `Showing <strong>${esc(window.SOIL_DATA_LABEL || "Soil Health Card lab data")}</strong>`); setSwitch("lab"); }
-function readFile(f) { f.text().then(t => { load(t, `Showing <strong>${esc(f.name)}</strong>`); setSwitch("file"); }); }
+function readFile(f) { f.text().then(t => { readingsView = "blocks"; load(t, `Showing <strong>${esc(f.name)}</strong>`); setSwitch("file"); }); }
 
-document.getElementById("file").addEventListener("change", e => e.target.files[0] && readFile(e.target.files[0]));
+document.getElementById("file").addEventListener("change", e => {
+  if (e.target.files[0]) readFile(e.target.files[0]);
+  e.target.value = "";            // so choosing the same (edited) file again reloads it
+});
 const drop = document.getElementById("drop");
 ["dragenter", "dragover"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
 ["dragleave", "drop"].forEach(t => document.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));

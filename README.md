@@ -59,6 +59,7 @@ dashboard/data.js                      dashboard data, written by validate_count
 data/shc/bengaluru_block_counts.csv    SHC rating counts per block, as published on the dashboard
 data/shc/SOURCE.md                     where the SHC data comes from and how it was collected
 data/sample_readings_illustrative.csv  the illustrative values from the Review 1 slides
+data/test_readings_made_up.csv         made-up readings for trying the dashboard upload
 docs/report.md                         full project write-up (source text)
 docs/screenshots/                      dashboard and report screenshots used in this README
 docs/EVS_Project_Report.pdf            the write-up as a formatted PDF, with figures
@@ -175,8 +176,17 @@ python3 analysis/analyze.py data/sample_readings_illustrative.csv
 This prints the comparison, writes `analysis/output/site_summary.csv` (opens in
 Excel) and `analysis/output/comparison_chart.png`.
 
-**Dashboard:** open `dashboard/index.html` in a browser and pick or drop any
-readings CSV. It shows the illustrative slide data until you load your own.
+**Dashboard:** open `dashboard/index.html` in a browser, then click **Open readings CSV**
+or drop a readings CSV on the page. The file is read in the browser; nothing is uploaded.
+
+- Your readings first appear **as rating blocks**: each site gets a bar showing what share of
+  its readings are High / Medium / Low (pH: Acidic / Neutral / Alkaline), the same view as the
+  Soil Health Card results. Each reading is rated on its own with the Soil Health Card limits.
+- **Show site averages chart** switches to site averages with spread and a ± SD table.
+- Required columns: `site, ph, nitrogen_mgkg, phosphorus_mgkg, potassium_mgkg` (any order;
+  extra columns are ignored, incomplete rows are skipped and counted).
+- To try it, load `data/test_readings_made_up.csv` (30 made-up readings from 5 sites).
+  After editing a file you can pick the same file again to reload it.
 
 ## Interpreting results
 
