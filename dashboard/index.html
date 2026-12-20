@@ -4,92 +4,37 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SoilSense – Soil pH &amp; NPK Across Sites</title>
-<style>
-  :root {
-    --ink: #17212e; --muted: #5d6b7a; --line: #dfe4ea; --bg: #f6f7f9; --card: #fff;
-    --navy: #1b3d6d; --n: #1b3d6d; --p: #5b8ec4; --k: #adc9e6;
-    --low: #b4432f; --med: #8a6d0b; --high: #2f6f3e;
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
-  main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 48px; }
-  header h1 { margin: 0 0 4px; font-size: 26px; color: var(--navy); }
-  header p { margin: 0; color: var(--muted); }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-top: 20px; }
-  .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
-  .source { color: var(--muted); font-size: 14px; }
-  .source strong { color: var(--ink); }
-  label.upload { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 8px;
-    background: var(--navy); color: #fff; font-weight: 600; cursor: pointer; }
-  label.upload:focus-within { outline: 3px solid #9fc1ea; outline-offset: 2px; }
-  label.upload input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  button.link { background: none; border: 0; color: var(--navy); font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
-  .drop { border: 2px dashed var(--line); border-radius: 10px; padding: 10px; text-align: center; color: var(--muted); font-size: 14px; margin-top: 14px; }
-  .drop.over { border-color: var(--navy); color: var(--navy); }
-  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 20px; }
-  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
-  .tile .k { font-size: 13px; color: var(--muted); }
-  .tile .v { font-size: 22px; font-weight: 700; }
-  .tile .s { font-size: 13px; color: var(--muted); }
-  h2 { font-size: 17px; margin: 0 0 12px; }
-  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
-  .legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
-  .legend .line::before { height: 3px; vertical-align: 3px; border-radius: 0; }
-  svg { width: 100%; height: auto; display: block; }
-  svg text { font: 12px system-ui, sans-serif; fill: var(--muted); }
-  svg .val { fill: var(--ink); font-weight: 700; }
-  .table-wrap { overflow-x: auto; }
-  table { border-collapse: collapse; width: 100%; font-size: 14px; }
-  th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
-  th { color: var(--muted); font-weight: 600; font-size: 13px; }
-  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  td.note { white-space: normal; min-width: 220px; }
-  .tag { font-size: 12px; font-weight: 600; margin-left: 4px; }
-  .tag.Low { color: var(--low); } .tag.Medium { color: var(--med); } .tag.High { color: var(--high); }
-  .fine { font-size: 13px; color: var(--muted); margin-top: 12px; }
-  .error { color: var(--low); font-weight: 600; }
-  .switch { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
-  .switch button + button { margin-left: 14px; }
-  .sd { color: var(--muted); font-size: 12px; margin-left: 3px; }
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-right: 12px; }
-  .seg button { font: inherit; font-size: 13px; padding: 5px 12px; border: 0; background: var(--card); color: var(--ink); cursor: pointer; }
-  .seg button + button { border-left: 1px solid var(--line); }
-  .seg button[aria-pressed="true"] { background: var(--navy); color: #fff; }
-  .seg button:focus-visible { outline: 3px solid #9fc1ea; outline-offset: -3px; }
-  .filters { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 4px; font-size: 14px; color: var(--muted); }
-  .filters label { display: inline-flex; align-items: center; gap: 8px; }
-  .filters select { font: inherit; font-size: 14px; color: var(--ink); padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
-  .filters select:focus-visible { outline: 3px solid #9fc1ea; outline-offset: 1px; }
-  .crop-site { border-top: 1px solid var(--line); padding: 14px 0 4px; }
-  .crop-site h3 { font-size: 15px; margin: 0; }
-  .crop-site .soil { font-size: 13px; color: var(--muted); margin: 2px 0 10px; }
-  .crop-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
-  .crop { border: 1px solid var(--line); border-left: 4px solid var(--c, var(--line)); border-radius: 8px; padding: 8px 10px; }
-  .crop b { font-size: 14px; }
-  .crop .local { color: var(--muted); font-size: 12px; margin-left: 4px; }
-  .crop .why { font-size: 12px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
-  .crop.good { --c: var(--high); } .crop.fair { --c: #c9a227; }
-  .fix { font-size: 13px; margin: 10px 0 4px; }
-  .fix b { color: var(--ink); }
-  .none { font-size: 13px; color: var(--low); }
-  [hidden] { display: none !important; }
-</style>
+<link rel="icon" type="image/svg+xml" href="../assets/mark.svg">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/dashboard.css">
 </head>
-<body>
-<main>
-  <header>
-    <h1>SoilSense <span style="font-weight:400;color:var(--muted)">· Soil pH &amp; NPK Across Sites</span></h1>
-    <p>EVS Project · BMS Institute of Technology and Management · 2026-27</p>
+<body class="dashboard">
+<header class="mast">
+  <div class="wrap top">
+    <a class="mark" href="../index.html"><img src="../assets/mark.svg" alt="" width="40" height="40">SoilSense</a>
+    <nav aria-label="Main">
+      <a href="../index.html">Overview</a>
+      <a href="../dashboard/index.html" aria-current="page">Dashboard</a>
+      <a href="../docs/EVS_Project_Report.pdf">Report</a>
+      <a class="git" href="https://github.com/Sushanthimself/SoilSense">GitHub <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <header class="dash-title">
+    <h1>Soil pH &amp; nutrients <em>across sites</em></h1>
+    <p>Environmental Studies · BMS Institute of Technology and Management · 2026–27</p>
   </header>
 
-  <section class="card">
+  <section class="card import" aria-label="Data source">
     <div class="bar">
-      <div class="source" id="source"></div>
-      <label class="upload">Upload CSV
+      <div class="source" id="source" aria-live="polite"></div>
+      <label class="upload"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 16V3M7 8l5-5 5 5M3 15v5h18v-5"/></svg> Upload CSV
         <input type="file" id="file" accept=".csv,text/csv">
       </label>
     </div>
-    <div class="drop" id="drop">or drop a CSV file here: sensor readings (site, ph, nitrogen_mgkg, …) or Soil Health Card block counts (block, n_high, n_medium, n_low, …)</div>
+    <div class="drop" id="drop"><b>Drop a CSV here</b> with sensor readings (site, ph, nitrogen_mgkg, …) or Soil Health Card counts (block, n_high, n_medium, n_low, …)</div>
     <p class="switch" id="switch"></p>
   </section>
 
@@ -104,12 +49,12 @@
       <span class="line" style="--c: var(--ink)">Soil pH (right axis)</span>
       <span class="line" style="--c: var(--muted)">Thin lines: 10th–90th percentile (sites with 3+ samples)</span>
     </div>
-    <div id="chart"></div>
+    <div id="chart" tabindex="0" role="region" aria-labelledby="chartTitle"></div>
   </section>
 
   <section class="card">
     <h2 id="tableTitle">Site summary</h2>
-    <div class="table-wrap"><table id="table"></table></div>
+    <div class="table-wrap" tabindex="0" role="region" aria-labelledby="tableTitle"><table id="table"></table></div>
     <p class="fine" id="note">Values are site averages, ± standard deviation. Ratings convert mg/kg to kg/ha (× 2.24) and use the
       Soil Health Card limits: N low &lt; 280, high &gt; 560 · P low &lt; 10, high &gt; 25 · K low &lt; 120, high &gt; 280 kg/ha.
       Low-cost sensor readings are indicative, not a lab result.</p>
