@@ -5,195 +5,69 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SoilSense – low-cost soil pH and NPK testing</title>
 <meta name="description" content="SoilSense measures soil pH and nitrogen, phosphorus and potassium with an Arduino and low-cost sensors, compares sites, and suggests crops. Checked against 8,773 Soil Health Card lab results from Bengaluru.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --paper: #f6f7f9; --white: #fff; --ink: #17212e; --muted: #56636f; --line: #dde2e8;
-    --navy: #1b3d6d; --navy-deep: #12294a;
-    --low: #b4432f; --med: #c9a227; --high: #2f6f3e; --neutral: #5b8ec4; --alk: #7d4fa0;
-    --font: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
-    --measure: 64ch;
-  }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body { margin: 0; font: 400 17px/1.6 var(--font); color: var(--ink); background: var(--paper); overflow-x: clip; }
-  a { color: var(--navy); text-underline-offset: 3px; }
-  a:focus-visible, button:focus-visible { outline: 3px solid #9fc1ea; outline-offset: 3px; border-radius: 4px; }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
-
-  /* ---------- top bar */
-  .top { display: flex; align-items: center; justify-content: flex-end; gap: 20px; padding: 22px 0; }
-  .mark { font-weight: 800; font-stretch: 125%; font-size: 19px; color: var(--navy); text-decoration: none; letter-spacing: -0.01em; }
-  .top nav { display: flex; gap: 26px; font-size: 15px; }
-  .top nav a { text-decoration: none; color: var(--ink); }
-  .top nav a:hover { color: var(--navy); text-decoration: underline; }
-
-  /* ---------- hero */
-  .hero { padding: 56px 0 0; }
-  h1 { margin: 0; font-weight: 900; font-stretch: 125%; color: var(--navy);
-       font-size: clamp(56px, 13.5vw, 172px); line-height: 0.88; letter-spacing: -0.035em; }
-  .lead { max-width: 30ch; font-size: clamp(22px, 2.6vw, 30px); line-height: 1.3; font-weight: 500; margin: 34px 0 14px; letter-spacing: -0.01em; }
-  .sub { max-width: var(--measure); color: var(--muted); margin: 0 0 30px; }
-  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
-  .btn { display: inline-block; padding: 13px 22px; border-radius: 6px; font-weight: 600; font-size: 16px; text-decoration: none; border: 2px solid var(--navy); }
-  .btn.primary { background: var(--navy); color: #fff; }
-  .btn.primary:hover { background: var(--navy-deep); border-color: var(--navy-deep); }
-  .btn.plain { color: var(--navy); background: transparent; }
-  .btn.plain:hover { background: #e8eef6; }
-
-  /* ---------- strata: the hero figure */
-  .strata { margin: 64px 0 0; }
-  .strata-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 24px; margin-bottom: 14px; }
-  .strata-head p { margin: 0; max-width: 58ch; font-size: 15px; color: var(--muted); }
-  .strata-head strong { color: var(--ink); font-weight: 600; }
-  .switch { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--white); }
-  .switch button { font: 500 14px var(--font); padding: 7px 13px; border: 0; background: none; color: var(--ink); cursor: pointer; }
-  .switch button + button { border-left: 1px solid var(--line); }
-  .switch button[aria-pressed="true"] { background: var(--navy); color: #fff; }
-  .layers { display: grid; grid-template-columns: max-content 1fr; column-gap: 16px; row-gap: 3px; }
-  .layers .name { font-size: 14px; color: var(--muted); text-align: right; line-height: 30px; white-space: nowrap; }
-  .band { display: flex; height: 30px; margin-right: calc(-1 * var(--bleed, 0px)); }   /* bands run to the visible right edge (set in script) */
-  .band span { height: 100%; transition: flex-basis 700ms cubic-bezier(.2,.7,.2,1); }
-  .band span + span { box-shadow: inset 2px 0 0 rgba(255,255,255,.35); }
-  .key { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 14px; font-size: 14px; color: var(--muted); }
-  .key span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
-  .strata-missing { color: var(--muted); font-size: 15px; }
-
-  /* ---------- sections */
-  section.block { padding: 112px 0 0; }
-  h2 { font-weight: 800; font-stretch: 112%; font-size: clamp(30px, 4vw, 44px); line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 18px; color: var(--ink); max-width: 22ch; }
-  .intro { max-width: var(--measure); margin: 0 0 44px; color: var(--muted); }
-
-  /* how it works: a real 4-step sequence */
-  .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; counter-reset: step; }
-  .steps li { counter-increment: step; padding: 0 24px 0 0; position: relative; }
-  .steps li::before { content: counter(step); display: block; font-weight: 900; font-stretch: 125%; font-size: 46px; line-height: 1; color: var(--navy); margin-bottom: 14px; }
-  .steps li::after { content: ""; position: absolute; top: 22px; left: 46px; right: 18px; height: 2px; background: var(--line); }
-  .steps li:last-child::after { display: none; }
-  .steps h3 { font-size: 19px; margin: 0 0 6px; font-weight: 700; }
-  .steps p { margin: 0; color: var(--muted); font-size: 16px; }
-
-  /* findings */
-  .findings { display: grid; grid-template-columns: repeat(2, 1fr); gap: 44px 64px; margin: 0; }
-  .findings div { display: grid; grid-template-columns: 10.5rem 1fr; gap: 20px; align-items: start; }
-  .findings dt { font-weight: 900; font-stretch: 115%; font-size: 40px; line-height: 1; color: var(--c, var(--navy)); letter-spacing: -0.02em; white-space: nowrap; }
-  .findings dd { margin: 2px 0 0; font-size: 17px; }
-  .findings dd small { display: block; color: var(--muted); font-size: 15px; margin-top: 4px; }
-  .so { max-width: var(--measure); margin: 52px 0 0; padding-left: 18px; border-left: 4px solid var(--navy); font-size: 19px; }
-
-  /* farmers */
-  .farm { display: grid; grid-template-columns: 1fr; gap: 40px; }
-  .farm-text { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px 56px; align-items: start; }
-  .farm-text h2 { grid-column: 1 / -1; }
-  .farm p { margin: 0 0 16px; max-width: 58ch; }
-  .farm aside { padding-top: 4px; }
-  .farm .muted { color: var(--muted); font-size: 15px; }
-  .shot { margin: 0; border-radius: 10px; overflow: hidden; background: var(--white); box-shadow: 0 18px 40px -22px rgba(27, 61, 109, .35); }
-  .shot img { display: block; width: 100%; height: auto; }
-  .farm .actions { margin-top: 8px; }
-
-  /* kit */
-  .kit { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 64px; margin: 0; padding: 0; list-style: none; border-top: 2px solid var(--ink); }
-  .kit li { display: grid; grid-template-columns: 15ch 1fr; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
-  .kit b { font-weight: 700; }
-  .kit span { color: var(--muted); }
-  .code-note { margin-top: 22px; color: var(--muted); font-size: 15px; }
-
-  /* team + footer */
-  .team { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin: 0; padding: 0; list-style: none; }
-  .team li b { display: block; font-size: 18px; }
-  .team li span { color: var(--muted); font-size: 15px; }
-  .guide { margin-top: 30px; font-size: 17px; }
-  footer { margin-top: 120px; background: var(--navy); color: #d8e2ef; padding: 48px 0 56px; font-size: 15px; }
-  footer a { color: #fff; }
-  footer .mark { color: #fff; font-size: 28px; display: block; margin-bottom: 14px; }
-  footer .cols { display: flex; flex-wrap: wrap; gap: 18px 64px; justify-content: space-between; }
-  footer p { margin: 0 0 6px; max-width: 60ch; }
-
-  /* ---------- small screens */
-  @media (max-width: 860px) {
-    .steps { grid-template-columns: repeat(2, 1fr); gap: 36px 0; }
-    .steps li:nth-child(2)::after { display: none; }
-    .findings, .kit, .farm-text { grid-template-columns: 1fr; }
-    .farm { gap: 32px; }
-    .team { grid-template-columns: repeat(2, 1fr); }
-  }
-  @media (max-width: 560px) {
-    body { font-size: 16px; }
-    .wrap { padding: 0 20px; }
-    .top nav { gap: 16px; font-size: 14px; }
-    .top nav .hide-sm { display: none; }
-    .hero { padding-top: 32px; }
-    .steps { grid-template-columns: 1fr; }
-    .steps li::after { display: none; }
-    .findings div { grid-template-columns: 1fr; gap: 6px; }
-    .kit li { grid-template-columns: 1fr; gap: 2px; }
-    .layers .name { font-size: 12px; }
-    section.block { padding-top: 84px; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    .band span { transition: none; }
-  }
-</style>
+<link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+<link rel="stylesheet" href="assets/base.css">
+<link rel="stylesheet" href="assets/overview.css">
 </head>
-<body>
-
-<div class="wrap">
-  <header class="top">
+<body class="overview">
+<header class="mast">
+  <div class="wrap top">
+    <a class="mark" href="index.html"><img src="assets/mark.svg" alt="" width="40" height="40">SoilSense</a>
     <nav aria-label="Main">
+      <a href="index.html" aria-current="page">Overview</a>
       <a href="dashboard/index.html">Dashboard</a>
       <a href="docs/EVS_Project_Report.pdf">Report</a>
-      <a class="hide-sm" href="https://github.com/Sushanthimself/SoilSense">GitHub</a>
+      <a class="git" href="https://github.com/Sushanthimself/SoilSense">GitHub <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     </nav>
-  </header>
+  </div>
+</header>
 
-  <main>
-    <section class="hero">
-      <h1>SoilSense</h1>
-      <p class="lead">Test soil pH and nitrogen, phosphorus and potassium at low cost, and see how one field differs from the next.</p>
-      <p class="sub">An Arduino with two soil sensors does the measuring. Until we have the sensors, the project works on
-        8,773 lab results from the government’s Soil Health Card scheme for Bengaluru, which also show how many readings a site needs.</p>
-      <div class="actions">
-        <a class="btn primary" href="dashboard/index.html">Open the dashboard</a>
-        <a class="btn plain" href="docs/EVS_Project_Report.pdf">Read the report (PDF)</a>
+<main class="wrap">
+  <section class="hero">
+    <div class="opening">
+      <div class="copy">
+        <div class="eyebrow"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg> Bengaluru, Karnataka</div>
+        <h1>Soil testing,<br><em>field by field.</em></h1>
+        <p class="lead">Compare soil pH, nitrogen, phosphorus and potassium across Bengaluru’s nine blocks. Explore 8,773 lab results from the Soil Health Card scheme or upload your own readings.</p>
+        <div class="actions">
+          <a class="btn primary" href="dashboard/index.html">Open dashboard <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+          <a class="btn plain" href="docs/EVS_Project_Report.pdf"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 2h9l5 5v15H5zM13 2v6h6M9 12h6m-6 4h6"/></svg> Read report <span>PDF</span></a>
+        </div>
       </div>
+      <img class="field" src="assets/fields.webp" alt="Illustration of farmland above a cross section of red soil and crop roots." width="1536" height="1024" fetchpriority="high">
+    </div>
 
-      <figure class="strata" id="strata" aria-labelledby="strataCaption">
+    <figure class="strata" id="strata" aria-labelledby="strataCaption">
         <div class="strata-head">
-          <p id="strataCaption"></p>
+          <p id="strataCaption" aria-live="polite"></p>
           <div class="switch" role="group" aria-label="Soil property shown" id="strataSwitch"></div>
         </div>
-        <div class="layers" id="layers" role="img"></div>
         <div class="key" id="strataKey"></div>
+        <div class="layers" id="layers" role="img"></div>
       </figure>
     </section>
 
     <section class="block" id="how" aria-labelledby="howTitle">
       <h2 id="howTitle">How it works</h2>
-      <p class="intro">Lab tests take time and cost money for every sample. SoilSense gives a quick reading in the field, so you can compare many sites and test more often.</p>
+      <p class="intro">The low-cost field kit pairs an Arduino Uno with two soil sensors. While the team waits for the sensors, the dashboard uses lab results from the Soil Health Card scheme.</p>
       <ol class="steps">
-        <li><h3>Collect</h3><p>Take soil from the top 15 cm at each site. Keep every sample in its own labelled bag.</p></li>
-        <li><h3>Measure</h3><p>The pH probe and the NPK sensor read the sample. The Arduino Uno shows the values on its screen.</p></li>
-        <li><h3>Record</h3><p>Readings go to a laptop over USB and are saved as a CSV file, one row per sample.</p></li>
-        <li><h3>Compare</h3><p>Upload the file to the dashboard to compare sites, see ratings and get crop suggestions.</p></li>
+        <li><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="m13 9 5-5 2 2-5 5m-2-2-3-1-8 8 5 5 8-8v-2M6 17l5-5M15 21h7m-3-3h2"/></svg><h3>Collect</h3><p>Take soil from the top 15 cm at each site. Keep every sample in its own labelled bag.</p></li>
+        <li><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M7 2h10v10H7zM10 12v9m4-9v9m-4-15h4M8 21h8m-14-5h5m10 0h5"/></svg><h3>Measure</h3><p>The pH probe and the NPK sensor read the sample. The Arduino Uno shows the values on its screen.</p></li>
+        <li><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 3h16v18H4zM4 9h16m-16 6h16M10 9v12"/></svg><h3>Record</h3><p>Readings go to a laptop over USB and are saved as a CSV file, one row per sample.</p></li>
+        <li><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 3v18h19M8 16v-6m5 6V4m5 12V7"/></svg><h3>Compare</h3><p>Upload the file to the dashboard to compare sites, see ratings and get crop suggestions.</p></li>
       </ol>
     </section>
 
     <section class="block" id="findings" aria-labelledby="findingsTitle">
       <h2 id="findingsTitle">What 8,773 lab results showed</h2>
-      <p class="intro">We tested the project’s main idea, that soil differs from place to place, on Soil Health Card results for the
-        9 blocks of Bengaluru Urban and Rural, across the 2025-26 and 2026-27 survey cycles.</p>
+      <p class="intro">The study compares Bengaluru Urban and Rural across two survey cycles, 2025–26 and 2026–27. The block ratings below refer to 2026–27.</p>
       <dl class="findings">
-        <div style="--c: var(--low)"><dt>98 %</dt><dd>of samples are low in nitrogen, in every block.<small>Nitrogen is the one nutrient almost every field here lacks.</small></dd></div>
-        <div style="--c: var(--high)"><dt>62 %</dt><dd>of Anekal samples are high in phosphorus, while 56 % of Bengaluru North samples are low.<small>Phosphorus differs more between blocks than any other property.</small></dd></div>
-        <div><dt>1 vs 75</dt><dd>readings a site needs to get its rating right 95 % of the time: nitrogen versus phosphorus.<small>Potassium needs about 30 and pH about 15 (median block).</small></dd></div>
+        <div style="--c: var(--low)"><dt>98%</dt><dd>of samples were low in nitrogen across the nine blocks.<small>Low was the most common nitrogen rating in every block.</small></dd></div>
+        <div style="--c: var(--high)"><dt>62%</dt><dd>of Anekal samples were high in phosphorus. In Bengaluru North, 56% were low.<small>Phosphorus differs more between blocks than any other property.</small></dd></div>
+        <div><dt>1 vs 75</dt><dd>samples for nitrogen versus phosphorus to match a block’s most common rating in 95% of simulations.<small>Median counts were 30 for potassium and 15 for pH.</small></dd></div>
         <div style="--c: var(--low)"><dt>7 of 9</dt><dd>blocks had a larger share of acidic samples in 2026-27 than the year before.<small>Two cycles are too few to call it a trend.</small></dd></div>
       </dl>
-      <p class="so">So a low-cost sensor is useful here, but one reading per site is not enough for phosphorus and potassium. Take many and average them.
-        The <a href="docs/EVS_Project_Report.pdf">report</a> has the full validation study.</p>
+      <p class="so">For phosphorus and potassium, take several readings per site and average them. <a href="docs/EVS_Project_Report.pdf">Read the validation study</a>.</p>
     </section>
 
     <section class="block" id="farmers" aria-labelledby="farmersTitle">
@@ -201,28 +75,34 @@
         <div class="farm-text">
           <h2 id="farmersTitle">What should I grow here?</h2>
           <div>
-            <p>Upload your readings and the dashboard suggests five crops for each field, from 20 grown around Bengaluru:
-              ragi and avare to tomato, chilli and mulberry. Pick the season and whether the field is irrigated.</p>
-            <p>It also says what the soil is short of, and what to add: nitrogen, phosphate, potash, lime or gypsum.</p>
+            <p>Upload your readings to see up to five crops for each field. Choose a season and water supply to narrow the list of 20 local crops, including ragi, avare, tomato, chilli and mulberry.</p>
+            <p>The dashboard highlights possible deficiencies and suggests when to add nitrogen, phosphate, potash, lime or gypsum.</p>
           </div>
           <aside>
             <p class="muted">Suggestions use only pH and nutrients. Check with your Raitha Samparka Kendra or Krishi Vigyan Kendra before sowing.</p>
             <div class="actions">
-              <a class="btn primary" href="dashboard/index.html">Try the dashboard</a>
-              <a class="btn plain" href="data/test_readings_made_up.csv" download>Download sample readings</a>
+              <a class="btn primary" href="dashboard/index.html">Try the dashboard <svg class="icon" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+              <a class="btn plain" href="data/test_readings_made_up.csv" download><svg class="icon" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v13m-5-5 5 5 5-5M3 16v5h18v-5"/></svg> Sample CSV</a>
             </div>
           </aside>
         </div>
-        <figure class="shot">
-          <img src="docs/screenshots/landing-crops.png" width="1384" height="442" loading="lazy"
-               alt="Suggested crops for a site with pH 6.7, low nitrogen and high phosphorus and potassium: red gram, horse gram, field bean, carrot and coconut, with the advice to add nitrogen.">
+        <figure class="example">
+          <figcaption>Sample readings <span>College garden · pH 6.7 · Irrigated · Any season</span></figcaption>
+          <div class="crop-list">
+            <div class="crop good"><b>Red gram (tur)</b><span class="local">Togari</span><div class="why">Best pH 6.0–7.5 · Fixes nitrogen</div><div class="why">Deep roots, drought hardy</div></div>
+            <div class="crop good"><b>Horse gram</b><span class="local">Hurali</span><div class="why">Best pH 6.0–7.5 · Fixes nitrogen</div><div class="why">Tolerates poor soils, late kharif</div></div>
+            <div class="crop good"><b>Field bean</b><span class="local">Avare</span><div class="why">Best pH 6.0–7.5 · Fixes nitrogen</div><div class="why">Common in Bengaluru Rural</div></div>
+            <div class="crop good"><b>Carrot</b><div class="why">Best pH 6.0–7.0 · Needs extra nitrogen</div><div class="why">Needs deep, loose soil</div></div>
+            <div class="crop good"><b>Coconut</b><span class="local">Tengu</span><div class="why">Best pH 5.5–7.5 · Uses the high potassium</div><div class="why">Plantation crop</div></div>
+          </div>
+          <p class="fix">Low nitrogen · High phosphorus · High potassium. Suggested addition for this example is nitrogen from urea, compost or farmyard manure.</p>
         </figure>
       </div>
     </section>
 
     <section class="block" id="kit" aria-labelledby="kitTitle">
       <h2 id="kitTitle">The kit</h2>
-      <p class="intro">Everything is off-the-shelf and runs from a laptop’s USB port.</p>
+      <p class="intro">The Arduino sends each reading to a laptop over USB.</p>
       <ul class="kit">
         <li><b>Arduino Uno</b><span>Reads both sensors, averages the readings and sends them to the laptop.</span></li>
         <li><b>Soil pH sensor</b><span>Analog probe, calibrated with pH 4 and pH 7 buffer solutions.</span></li>
@@ -247,8 +127,7 @@
       </ul>
       <p class="guide">Guided by <b>Dr. Basavaraj GN</b>, Associate Professor, Department of CSE.</p>
     </section>
-  </main>
-</div>
+</main>
 
 <footer>
   <div class="wrap cols">
@@ -256,7 +135,7 @@
       <span class="mark">SoilSense</span>
       <p>Lab data: Soil Health Card scheme, Ministry of Agriculture and Farmers Welfare, Government of India
         (<a href="https://soilhealth.dac.gov.in">soilhealth.dac.gov.in</a>).</p>
-      <p>Sensor readings are indicative, not a lab result.</p>
+      <p>Sensor readings give an estimate. Lab tests provide the reference values.</p>
     </div>
     <div>
       <p><a href="dashboard/index.html">Dashboard</a></p>
